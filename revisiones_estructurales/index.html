@@ -44,7 +44,7 @@ main{max-width:1500px;margin:0 auto;padding:22px}
     <h2>BUSCAR TRÁMITE ESTRUCTURAL</h2>
     <div class="search-grid">
       <div class="field"><label>eGOB, propietario, proyecto o técnico</label><input id="searchInput" type="search" placeholder="Escriba eGOB, propietario, proyecto o técnico…" autocomplete="off"></div>
-      <button class="btn btn-blue" id="refreshBtn">ACTUALIZAR</button><button class="btn btn-soft hidden" id="migrateLocalBtn" title="Subir a Supabase los borradores guardados en este navegador">MIGRAR BORRADORES LOCALES</button>
+      <button class="btn btn-blue" id="refreshBtn">ACTUALIZAR</button>
     </div>
     <div class="filters" id="filters">
       <button class="filter active" data-status="TODOS">TODOS</button>
@@ -85,7 +85,7 @@ main{max-width:1500px;margin:0 auto;padding:22px}
 <script>
 const SUPABASE_URL='https://lfinvpmobnczgtabtwfs.supabase.co';
 const SUPABASE_KEY='sb_publishable_oARH0ZQa0_d8w_dkYYd1dw_NlWSUn9i';
-const ALLPA_STRUCT_HOME_VERSION='7.9.65';
+const ALLPA_STRUCT_HOME_VERSION='7.9.69';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'allpa-phdu-auth-v1'}});
 let profile=null, records=[], savedReports=[], activeStatus='TODOS';
 const $=id=>document.getElementById(id);
@@ -96,43 +96,6 @@ function statusLabel(v){return ({PENDIENTE:'PENDIENTE',EN_REVISION:'EN REVISIÓN
 function tipoLabel(v){return ({SIN_TIPO:'SIN TIPO',OBSERVACIONES:'OBSERVACIONES',APROBATORIO:'APROBATORIO',DESISTIMIENTO:'DESISTIMIENTO'})[String(v||'').toUpperCase()]||v||'SIN TIPO'}
 function fmtDateTime(v){if(!v)return'—';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):new Intl.DateTimeFormat('es-EC',{dateStyle:'short',timeStyle:'short'}).format(d)}
 async function authGuard(){const {data:{session}}=await sb.auth.getSession();if(!session?.user){location.replace('../index.html');return false}const {data,error}=await sb.from('phdu_profiles').select('id,correo,nombre_completo,rol,activo,cargo,firma_nombre,firma_cargo').eq('id',session.user.id).single();if(error)throw error;if(!data?.activo)throw new Error('El perfil PHDU está inactivo.');const role=String(data.rol||'').toUpperCase();if(!['INGENIERO_CIVIL','ADMIN'].includes(role)){location.replace('../index.html');return false}profile=data;return true}
-const STRUCT_LOCAL_MIGRATION_MARK='allpa-struct-cloud-migrated-v7965';
-function hashStructLocal(raw){let h=2166136261;for(let i=0;i<raw.length;i++){h^=raw.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)}
-function migratedStructMap(){try{return JSON.parse(localStorage.getItem(STRUCT_LOCAL_MIGRATION_MARK)||'{}')||{}}catch(_){return{}}}
-function localDraftCandidatesStructHome(){
- const migrated=migratedStructMap(),out=[];
- for(let i=0;i<localStorage.length;i++){
-  const key=localStorage.key(i)||'';
-  if(!key.startsWith('allpa-struct-')||key==='allpa-struct-favorites-v1'||key===STRUCT_LOCAL_MIGRATION_MARK)continue;
-  const raw=localStorage.getItem(key)||'';if(!raw)continue;
-  let st=null;try{st=JSON.parse(raw)}catch(_){continue}
-  const egob=String(st?.info?.egob||'').replace(/\D/g,''),tipo=String(st?.tipo||'').trim().toUpperCase();
-  if(!egob||!['OBSERVACIONES','APROBATORIO','DESISTIMIENTO'].includes(tipo))continue;
-  const hash=hashStructLocal(raw);if(migrated[key]===hash)continue;
-  out.push({key,raw,hash,state:st,egob,tipo});
- }
- return out;
-}
-function refreshLocalMigrationButtonStruct(){
- const btn=$('migrateLocalBtn');if(!btn)return;const count=localDraftCandidatesStructHome().length;
- btn.classList.toggle('hidden',count===0);btn.textContent=count?`MIGRAR BORRADORES LOCALES (${count})`:'MIGRAR BORRADORES LOCALES';
-}
-async function migrateLocalDraftsStruct(){
- const btn=$('migrateLocalBtn'),items=localDraftCandidatesStructHome();
- if(!items.length){refreshLocalMigrationButtonStruct();return alert('No existen borradores locales pendientes de migración en este navegador.')}
- if(!confirm(`Se encontraron ${items.length} borrador(es) locales en este computador.\n\nSe copiarán a Supabase SIN eliminarlos del navegador. ¿Continuar?`))return;
- const migrated=migratedStructMap();let ok=0;const errors=[];if(btn)btn.disabled=true;
- for(const item of items){
-  const st=item.state||{},info=st.info||{},req=records.find(r=>String(r.egob||'').replace(/\D/g,'')===item.egob);
-  const payload={documento_id:'',solicitud_id:req?.id||'',informe_registrado_id:'',tipo_informe:item.tipo,estado:'BORRADOR',fecha_informe:info.fechaInforme||st.fecha||new Date().toISOString().slice(0,10),egob:item.egob,propietarios_texto:String(info.propietarios||''),nombre_proyecto:String(info.proyecto||''),datos_informe:st,bloques_renderizados:{migrado_desde_localStorage:true,migrado_en:new Date().toISOString()}};
-  try{const {error}=await sb.rpc('phdu_guardar_informe_estructural_compartido',{p_payload:payload});if(error)throw error;migrated[item.key]=item.hash;ok++}catch(e){errors.push(`${item.egob} · ${item.tipo}: ${e.message||e}`)}
- }
- localStorage.setItem(STRUCT_LOCAL_MIGRATION_MARK,JSON.stringify(migrated));if(btn)btn.disabled=false;
- await loadRecords();refreshLocalMigrationButtonStruct();
- if(errors.length)alert(`Migrados: ${ok}.\n\nNo se pudieron migrar ${errors.length}:\n- ${errors.join('\n- ')}`);else alert(`Listo. ${ok} borrador(es) fueron respaldados en Supabase. Los originales locales se conservaron como respaldo.`)
-}
-window.migrateLocalDraftsStruct=migrateLocalDraftsStruct;
-
 async function loadRecords(){
  showError('');$('refreshBtn').disabled=true;$('refreshBtn').textContent='ACTUALIZANDO…';
  try{
@@ -144,7 +107,7 @@ async function loadRecords(){
   if(requestsResult.status==='fulfilled'&&!requestsResult.value.error){records=Array.isArray(requestsResult.value.data)?requestsResult.value.data:[]}else{records=[];warnings.push('Solicitudes: '+(requestsResult.value?.error?.message||requestsResult.reason?.message||'no disponibles'))}
   if(reportsResult.status==='fulfilled'&&!reportsResult.value.error){savedReports=Array.isArray(reportsResult.value.data)?reportsResult.value.data:[]}else{savedReports=[];warnings.push('Informes guardados: '+(reportsResult.value?.error?.message||reportsResult.reason?.message||'ejecute supabase/migrations/20261130_informes_estructurales_compartidos.sql'))}
   if(warnings.length)showError(warnings.join(' · '));
-  render();renderSavedReports();refreshLocalMigrationButtonStruct();
+  render();renderSavedReports();
  }catch(e){showError('No se pudo cargar la bandeja estructural: '+(e.message||e));records=[];savedReports=[];render();renderSavedReports()}
  finally{$('refreshBtn').disabled=false;$('refreshBtn').textContent='ACTUALIZAR'}
 }
@@ -189,7 +152,6 @@ function openRequest(id){location.href='informe.html?v='+ALLPA_STRUCT_HOME_VERSI
 function openSavedReport(id){location.href='informe.html?v='+ALLPA_STRUCT_HOME_VERSION+'&informe='+encodeURIComponent(id)}
 $('searchInput').addEventListener('input',()=>{render();renderSavedReports()});
 $('refreshBtn').addEventListener('click',loadRecords);
-$('migrateLocalBtn').addEventListener('click',migrateLocalDraftsStruct);
 $('filters').addEventListener('click',e=>{const b=e.target.closest('[data-status]');if(!b)return;activeStatus=b.dataset.status;document.querySelectorAll('#filters .filter').forEach(x=>x.classList.toggle('active',x===b));render();renderSavedReports()});
 $('newReportBtn').addEventListener('click',()=>location.href='informe.html?v='+ALLPA_STRUCT_HOME_VERSION+'&nuevo=1');
 (async()=>{try{if(await authGuard())await loadRecords()}catch(e){showError(e.message||String(e))}})();

@@ -537,7 +537,7 @@ const $=id=>document.getElementById(id);const h=v=>String(v??'').replace(/[&<>"'
 const clean=v=>String(v??'').trim();const upper=v=>clean(v).toUpperCase();const today=()=>new Date().toISOString().slice(0,10);const fmt=v=>{if(!v)return'';const p=String(v).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:v};
 let profile=null,request=null,catalogs={menor:[],mayor:[]},manualMode=false,previousObservationState=null,sharedReport=null;
 const CATALOG_VERSION='7.9.37';
-const ALLPA_STRUCT_VERSION='7.9.65';
+const ALLPA_STRUCT_VERSION='7.9.69';
 let freshNewStruct=false,structDirty=false,structAllowLeave=false,structInitializing=true;
 const structNewSessionId=(crypto?.randomUUID?.()||String(Date.now()));
 let structLastDraftKey='';
@@ -565,7 +565,10 @@ function saveLocal(mark=true){
   if(structLastDraftKey&&structLastDraftKey!==key&&structLastDraftKey.startsWith('allpa-struct-new-'))localStorage.removeItem(structLastDraftKey);
   localStorage.setItem(key,JSON.stringify(state));structLastDraftKey=key;
  }catch(e){}
- if(mark){markDirtyStruct();scheduleCloudSaveStruct()}
+ if(mark){
+  markDirtyStruct();
+  if(sharedReport?.estado!=='FINALIZADO')setCloudSaveStatusStruct('LOCAL · PENDIENTE','local');
+ }
 }
 function restoreLocal(){
  try{
@@ -596,7 +599,7 @@ async function autoSaveStruct(){
   }
   const row=await persistSharedStruct('BORRADOR','',{skipGuard:true});
   if(row?.id){structCloudSavedSeq=Math.max(structCloudSavedSeq,seq);if(structCloudSavedSeq>=structChangeSeq)structDirty=false;setCloudSaveStatusStruct('SUPABASE ✓','saved')}
- }catch(e){console.warn('Autoguardado Supabase',e);saveLocal(false);setCloudSaveStatusStruct('LOCAL · ERROR','error')}
+ }catch(e){console.warn('Guardado Supabase estructural',e);saveLocal(false);setCloudSaveStatusStruct('LOCAL · ERROR','error')}
  finally{structCloudSaveBusy=false;if(structCloudSavePending||structCloudSavedSeq<structChangeSeq){structCloudSavePending=false;scheduleCloudSaveStruct(700)}}
 }
 
@@ -1561,7 +1564,7 @@ async function init(){
   loadProfessionalEmailsStruct().then(()=>{const n=ensureNotificationStruct(),found=lookupProjectEmailStruct();if(found&&!n.correo){n.correo=found;n.correoAuto=found;n.correoManual=false;saveLocal();renderNotificationStruct()}}).catch(()=>{});
   if(sharedReport?.estado==='FINALIZADO'){setCloudSaveStatusStruct('FINALIZADO ✓','saved');setTimeout(applyReadOnlySharedStruct,0)}else if(sharedReport?.id){setCloudSaveStatusStruct('SUPABASE ✓','saved')}else{setCloudSaveStatusStruct('LOCAL','local')}
   structDirty=false;structInitializing=false;
-  if(clean(state.info.egob)&&['OBSERVACIONES','APROBATORIO','DESISTIMIENTO'].includes(upper(state.tipo||'')))scheduleCloudSaveStruct(900);
+  /* V7.9.69: no se programa autoguardado en Supabase; el borrador temporal permanece en localStorage. */
  }catch(e){structInitializing=false;setStatus(e.message||String(e),'error');console.error(e)}
 }
 
