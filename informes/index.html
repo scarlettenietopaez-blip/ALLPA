@@ -46915,7 +46915,7 @@ window.buildEgobBodyV8432=function(){
 <script id="allpa-informes-cloud-v8436">
 (function(){
 'use strict';
-const VERSION='8.4.42';
+const VERSION='8.4.43';
 const SB_URL='https://lfinvpmobnczgtabtwfs.supabase.co';
 const SB_KEY='sb_publishable_oARH0ZQa0_d8w_dkYYd1dw_NlWSUn9i';
 const AUTOSAVE_MS=2200;
@@ -47079,6 +47079,22 @@ async function openCloud(id){
     const row=Array.isArray(data)?data[0]:data;if(!row?.datos_informe)throw new Error('El registro no contiene el snapshot del Informe.');
     loadingCloud=true;
     const snap=clone(row.datos_informe);
+    /* V8.4.43: conserva el vínculo con el Informe oficial al abrir desde otro computador. */
+    if(row.informe_registrado_id){
+      if(String(row.tipo_informe||'').toUpperCase()==='APROBATORIO'){
+        snap.phduInformeId=String(row.informe_registrado_id);
+        if(row.numero_informe!=null&&row.numero_informe!=='')snap.phduNumeroInforme=Number(row.numero_informe);
+        if(row.numero_formateado)snap.phduNumeroFormateado=String(row.numero_formateado);
+        snap.phduInformeFinalizado=true;
+        snap.phduInformeRecuperadoDesdeSupabase=true;
+      }else if(String(row.tipo_informe||'').toUpperCase()==='DESISTIMIENTO'){
+        snap.phduDesistimientoId=String(row.informe_registrado_id);
+        if(row.numero_informe!=null&&row.numero_informe!=='')snap.phduDesistimientoNumero=Number(row.numero_informe);
+        if(row.numero_formateado)snap.phduDesistimientoNumeroFormateado=String(row.numero_formateado);
+        snap.phduDesistimientoFinalizado=true;
+        snap.phduDesistimientoRecuperadoDesdeSupabase=true;
+      }
+    }
     if(!snap.projectType)snap.projectType=row.tipo_proyecto||'obra_mayor_definitivo';
     const base=baseEgobValue(row.egob||snap.egob||'');
     if(row.variante==='OBSERVACIONES_2'){snap.egob=`${base} - 2do Informe con Observaciones`;snap.segundaObservacionV116=true;snap.fechaSubsanacionCincoDias=true}
@@ -47127,7 +47143,7 @@ function installWrappers(){
 }
 async function boot(){
   mount();installWrappers();await restoreSession();await refreshCloudRows(false);
-  /* V8.4.42: Supabase solo se actualiza mediante acciones explícitas de Guardar.
+  /* V8.4.43: Supabase solo se actualiza mediante acciones explícitas de Guardar.
      El autoguardado local V7.9.11 (IndexedDB) continúa activo e independiente. */
   setInterval(()=>{mount();installWrappers()},3000);
 }
@@ -47146,7 +47162,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script id="allpa-informes-cloud-v8442-direct-save">
 (function(){
 'use strict';
-const VERSION='8.4.42';
+const VERSION='8.4.43';
 let saving=false;
 function clean(v){return String(v??'').trim()}
 function currentEgob(){
@@ -47154,7 +47170,7 @@ function currentEgob(){
   return clean(document.getElementById('egob')?.value||'').replace(/\D/g,'');
 }
 function headerChip(){
-  // V8.4.42: estado Supabase oculto en la interfaz por diseño.
+  // V8.4.43: estado Supabase oculto en la interfaz por diseño.
   return;
 }
 async function localAutosave(){
@@ -47165,7 +47181,7 @@ async function localAutosave(){
       state.updatedAt=new Date().toISOString(); if(!state.createdAt)state.createdAt=state.updatedAt;
       await dbPut(JSON.parse(JSON.stringify(state))); return true;
     }
-  }catch(e){console.warn('[ALLPA V8.4.42] autoguardado local',e)}
+  }catch(e){console.warn('[ALLPA V8.4.43] autoguardado local',e)}
   return false;
 }
 async function save(){
@@ -47181,11 +47197,11 @@ async function save(){
     const row=await cloud.save();
     if(!row?.id)throw new Error('Supabase no confirmó el registro del Informe.');
     const eg=currentEgob()||row.egob||'';
-    headerChip('SUPABASE ✓ · V8.4.42');
+    headerChip('SUPABASE ✓ · V8.4.43');
     try{if(typeof msg==='function')msg('Informe guardado correctamente en Supabase'+(eg?' · eGOB '+eg:''),true)}catch(_e){}
     return true;
   }catch(e){
-    console.error('[ALLPA V8.4.42] Guardar Supabase',e);
+    console.error('[ALLPA V8.4.43] Guardar Supabase',e);
     headerChip('SUPABASE · ERROR',true);
     try{if(typeof msg==='function')msg('No se pudo guardar en Supabase. El autoguardado local permanece disponible.',false)}catch(_e){}
     alert('No se pudo guardar el Informe en Supabase.\n\n'+(e?.message||e));
@@ -47199,7 +47215,7 @@ async function saveAndNext(){
     const cur=typeof currentTabId==='function'?currentTabId():'';
     const i=arr.indexOf(cur);
     if(arr.length&&typeof showTab==='function')showTab(arr[Math.min(arr.length-1,Math.max(0,i+1))]);
-  }catch(e){console.warn('[ALLPA V8.4.42] siguiente',e)}
+  }catch(e){console.warn('[ALLPA V8.4.43] siguiente',e)}
   return true;
 }
 function refresh(){return window.AllpaInformesCloudV8436?.refresh?.()}
