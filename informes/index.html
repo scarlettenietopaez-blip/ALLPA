@@ -3911,10 +3911,10 @@ header.no-print{padding-left:82px!important}
       <div class="card search-card">
         <h2>2. Buscar informe registrado</h2>
         <div class="field"><label>Nro. eGOB guardado</label><input id="buscarEgobSide" inputmode="numeric" placeholder="Ej.: 1157249"></div>
-        <div class="search-actions"><button class="secondary" onclick="cargarPorBusqueda('side')">Buscar</button></div>
-        <div class="mini">Los informes guardados aparecen abajo. Use respaldo JSON si cambia de equipo o navegador.</div>
-        <div id="guardadosListaSide" class="saved-side"></div>
-        <div class="backup-actions"><button class="secondary" onclick="exportarRespaldo()">Exportar</button><label class="button-label"><input type="file" id="importFileSide" accept=".json" style="display:none" onchange="importarRespaldo(event)"><button class="secondary" onclick="document.getElementById('importFileSide').click()">Importar</button></label></div>
+        <div class="search-actions"><button class="secondary" onclick="window.AllpaInformesCloudV8436?.refresh?.()">Buscar</button></div>
+        <div class="mini">Los informes guardados en Supabase aparecen abajo. El autoguardado local permanece activo como protección temporal mientras trabaja.</div>
+        <div id="guardadosListaSide" class="saved-side" style="display:none!important" aria-hidden="true"></div>
+        <div class="backup-actions" style="display:none!important" aria-hidden="true"><button class="secondary" onclick="exportarRespaldo()">Exportar</button><label class="button-label"><input type="file" id="importFileSide" accept=".json" style="display:none" onchange="importarRespaldo(event)"><button class="secondary" onclick="document.getElementById('importFileSide').click()">Importar</button></label></div>
         <div id="msg" class="alert hidden"></div>
       </div>
     </aside>
@@ -42962,7 +42962,7 @@ function statusElV7911(){
   el=document.createElement('div');
   el.id='autosaveStatusV7911';
   el.style.gridColumn='1/-1';
-  el.textContent='Autoguardado activo';
+  el.textContent='Autoguardado local activo';
   actions.appendChild(el);
   return el;
 }
@@ -43017,22 +43017,22 @@ async function autosaveV7911(force=false){
   if(typeof dbPut!=='function' || typeof db==='undefined' || !db) return false;
   const record=saveKeyAndCloneV7911();
   if(!record){
-    if(force)setStatusV7911('Autoguardado: falta eGOB o tipo de informe','pending');
+    if(force)setStatusV7911('Autoguardado local: falta eGOB o tipo de informe','pending');
     return false;
   }
   saving=true;
-  setStatusV7911('Guardando automáticamente…','pending');
+  setStatusV7911('Autoguardando localmente…','pending');
   try{
     await dbPut(record);
     state.updatedAt=record.updatedAt;
     dirty=false;
     lastSaved=Date.now();
     const t=new Date(lastSaved).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-    setStatusV7911('Guardado automáticamente · '+t);
+    setStatusV7911('Autoguardado local · '+t);
     return true;
   }catch(e){
     console.warn('ALLPA V7.9.11 autoguardado:',e);
-    setStatusV7911('No se pudo autoguardar','error');
+    setStatusV7911('No se pudo autoguardar localmente','error');
     return false;
   }finally{saving=false;}
 }
@@ -46912,7 +46912,7 @@ window.buildEgobBodyV8432=function(){
 <script id="allpa-informes-cloud-v8436">
 (function(){
 'use strict';
-const VERSION='8.4.36';
+const VERSION='8.4.41';
 const SB_URL='https://lfinvpmobnczgtabtwfs.supabase.co';
 const SB_KEY='sb_publishable_oARH0ZQa0_d8w_dkYYd1dw_NlWSUn9i';
 const AUTOSAVE_MS=2200;
@@ -47014,7 +47014,16 @@ async function savePayload(payload,{silent=false}={}){
   return row;
 }
 async function saveCurrent({silent=true}={}){
-  if(!canSave())return null;
+  if(loadingCloud)return null;
+  if(!profile?.id){
+    const ok=await restoreSession();
+    if(!ok){if(!silent)alert('No se pudo guardar en Supabase porque no existe una sesión PHDU válida.');return null}
+  }
+  const currentPayload=payloadFromSnapshot(typeof state!=='undefined'?state:null);
+  if(!currentPayload){
+    if(!silent)alert('Para guardar en Supabase complete al menos el eGOB y el Tipo de Informe.');
+    return null;
+  }
   if(busy){pending=true;return null}
   busy=true;pending=false;setChip('GUARDANDO…','saving');
   try{
@@ -47024,7 +47033,7 @@ async function saveCurrent({silent=true}={}){
     const row=await savePayload(payload,{silent:true});
     currentCloudId=row.id;currentCloudKey=key;
     setChip(row.estado==='REGISTRADO'?'SUPABASE · REGISTRADO ✓':'SUPABASE ✓','saved');
-    if(!silent)try{if(typeof window.msg==='function')window.msg('Informe respaldado en Supabase.',true)}catch(_e){}
+    if(!silent)try{if(typeof window.msg==='function')window.msg('Guardado en Supabase ✓',true)}catch(_e){}
     await refreshCloudRows(false);
     return row;
   }catch(e){console.warn('[Informes Cloud] guardado',e);setChip('LOCAL · ERROR','error');if(!silent)alert('No se pudo guardar el Informe en Supabase.\n\n'+(e.message||e));return null}
@@ -47043,13 +47052,12 @@ function filteredRows(){
 function renderCloudRows(){
   const box=document.getElementById('techCloudListV8436');if(!box)return;
   const arr=filteredRows();
-  if(!arr.length){box.innerHTML='<div class="mini">No existen Informes compartidos en Supabase para este filtro.</div>';refreshMigrationButton();return}
+  if(!arr.length){box.innerHTML='<div class="mini">No existen Informes compartidos en Supabase para este filtro.</div>';return}
   box.innerHTML=arr.slice(0,250).map(r=>`<div class="tech-cloud-item-v8436">
     <strong>${escapeHtml(cloudTitle(r))}</strong>
     <span class="meta">Estado: ${escapeHtml(r.estado||'GUARDADO')} · Técnico: ${escapeHtml(r.actualizado_por_nombre||r.tecnico_nombre||r.creador_nombre||'—')}<br>Actualizado: ${escapeHtml(String(r.actualizado_en||'').replace('T',' ').slice(0,16))}</span>
     <div class="buttons"><button type="button" class="secondary" onclick="AllpaInformesCloudV8436.open('${escapeHtml(r.id)}')">Abrir</button></div>
   </div>`).join('');
-  refreshMigrationButton();
 }
 async function refreshCloudRows(showError=true){
   const c=initClient();if(!c)return [];
@@ -47083,31 +47091,6 @@ async function openCloud(id){
     setTimeout(()=>{loadingCloud=false},900);
   }catch(e){loadingCloud=false;setChip('SUPABASE · ERROR','error');alert('No se pudo abrir el Informe desde Supabase.\n\n'+(e.message||e))}
 }
-function cloudKeyFromRow(r){return `${digits(r.egob)}|${clean(r.tipo_proyecto).toLowerCase()}|${upper(r.variante)}`}
-async function localPending(){
-  if(typeof window.dbAll!=='function')return [];
-  const all=await window.dbAll();const remote=new Set(cloudRows.map(cloudKeyFromRow));
-  return (all||[]).filter(x=>{const p=payloadFromSnapshot(x);if(!p)return false;return !remote.has(`${p.egob}|${clean(p.tipo_proyecto).toLowerCase()}|${upper(p.variante)}`)})
-}
-async function refreshMigrationButton(){
-  const btn=document.getElementById('techCloudMigrateV8436');if(!btn)return;
-  try{const pendingLocal=await localPending();btn.textContent=pendingLocal.length?`MIGRAR LOCALES (${pendingLocal.length})`:'LOCALES RESPALDADOS';btn.disabled=pendingLocal.length===0}catch(_e){btn.textContent='MIGRAR LOCALES';btn.disabled=false}
-}
-async function migrateLocal(){
-  try{
-    if(!profile?.id){const ok=await restoreSession();if(!ok)throw new Error('Debe iniciar sesión con su usuario PHDU.')}
-    const arr=await localPending();if(!arr.length){await refreshMigrationButton();return alert('No existen Informes locales pendientes de migrar en este navegador.')}
-    if(!confirm(`Se encontraron ${arr.length} Informe(s) locales pendientes.\n\nSe copiarán a Supabase SIN eliminarlos del navegador. ¿Continuar?`))return;
-    const btn=document.getElementById('techCloudMigrateV8436');if(btn)btn.disabled=true;
-    let ok=0;const errors=[];
-    for(const item of arr){
-      try{const p=payloadFromSnapshot(item);if(!p)continue;await savePayload(p,{silent:true});ok++}
-      catch(e){errors.push(`${localKeyOf(item)||item.egob}: ${e.message||e}`)}
-    }
-    await refreshCloudRows(false);
-    if(errors.length)alert(`Migrados: ${ok}.\n\nNo se pudieron migrar ${errors.length}:\n- ${errors.join('\n- ')}`);else alert(`Listo. ${ok} Informe(s) fueron respaldados en Supabase. Los originales locales se conservaron como respaldo.`)
-  }catch(e){alert('No se pudo migrar los Informes locales.\n\n'+(e.message||e))}
-}
 function mount(){
   const title=document.querySelector('.side-actions-title');
   if(title&&!document.getElementById('techCloudChipV8436')){const chip=document.createElement('span');chip.id='techCloudChipV8436';chip.className='tech-cloud-chip-v8436';chip.textContent='LOCAL';title.appendChild(chip)}
@@ -47115,7 +47098,7 @@ function mount(){
   if(card&&!document.getElementById('techCloudPanelV8436')){
     const localList=document.getElementById('guardadosListaSide');
     const panel=document.createElement('div');panel.id='techCloudPanelV8436';panel.className='tech-cloud-panel-v8436';
-    panel.innerHTML=`<div class="tech-cloud-panel-head-v8436"><strong>Supabase · Informes compartidos</strong><button type="button" id="techCloudMigrateV8436" class="secondary tech-cloud-migrate-v8436" onclick="AllpaInformesCloudV8436.migrateLocal()">MIGRAR LOCALES</button></div><div class="mini">Los Informes se respaldan automáticamente en Supabase. El navegador se conserva como respaldo local.</div><div id="techCloudListV8436" class="tech-cloud-list-v8436"><div class="mini">Consultando Supabase…</div></div><div class="tech-cloud-local-label-v8436">Respaldo local de este equipo</div>`;
+    panel.innerHTML=`<div class="tech-cloud-panel-head-v8436"><strong>Supabase · Informes respaldados</strong></div><div class="mini">El botón Guardar respalda este Informe en Supabase. El autoguardado continúa de forma local como protección temporal.</div><div id="techCloudListV8436" class="tech-cloud-list-v8436"><div class="mini">Consultando Supabase…</div></div>`;
     if(localList)card.insertBefore(panel,localList);else card.appendChild(panel);
   }
   const sideSearch=document.getElementById('buscarEgobSide');if(sideSearch&&!sideSearch.dataset.cloud8436){sideSearch.dataset.cloud8436='1';sideSearch.addEventListener('input',()=>renderCloudRows())}
@@ -47123,7 +47106,14 @@ function mount(){
 function installWrappers(){
   const save=window.guardarFormulario;
   if(typeof save==='function'&&save!==installedSaveBase&&!save.__cloud8436){
-    const wrapped=async function(){const result=await save.apply(this,arguments);if(result!==false)await saveCurrent({silent:true});return result};
+    const wrapped=async function(showMessage=true){
+      const explicitSave=showMessage!==false;
+      const result=await save.call(this,false);
+      if(result===false)return false;
+      const row=await saveCurrent({silent:!explicitSave});
+      if(explicitSave && !row)return false;
+      return result;
+    };
     wrapped.__cloud8436=true;wrapped.__base=save;installedSaveBase=wrapped;window.guardarFormulario=wrapped;try{guardarFormulario=wrapped}catch(_e){}
   }
   const create=window.nuevoFormulario;
@@ -47133,13 +47123,12 @@ function installWrappers(){
   }
 }
 async function boot(){
-  mount();installWrappers();await restoreSession();await refreshCloudRows(false);refreshMigrationButton();
-  document.addEventListener('input',()=>schedule(),true);
-  document.addEventListener('change',()=>schedule(),true);
-  document.addEventListener('click',()=>setTimeout(()=>schedule(1300),250),true);
+  mount();installWrappers();await restoreSession();await refreshCloudRows(false);
+  /* V8.4.41: Supabase solo se actualiza mediante acciones explícitas de Guardar.
+     El autoguardado local V7.9.11 (IndexedDB) continúa activo e independiente. */
   setInterval(()=>{mount();installWrappers()},3000);
 }
-window.AllpaInformesCloudV8436=Object.freeze({VERSION,save:()=>saveCurrent({silent:false}),refresh:()=>refreshCloudRows(true),open:openCloud,migrateLocal,payload:()=>payloadFromSnapshot(state),rows:()=>clone(cloudRows)});
+window.AllpaInformesCloudV8436=Object.freeze({VERSION,save:()=>saveCurrent({silent:false}),refresh:()=>refreshCloudRows(true),open:openCloud,payload:()=>payloadFromSnapshot(state),rows:()=>clone(cloudRows)});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,250));else setTimeout(boot,250);
 })();
 </script>
