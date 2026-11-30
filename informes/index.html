@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <base href="../">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -3904,14 +3907,14 @@ header.no-print{padding-left:82px!important}
           <div class="side-actions-title">Acciones del informe</div>
           <button onclick="tabAnterior()" class="secondary">Atrás</button>
           <button onclick="nuevoFormulario()" class="secondary">Nuevo</button>
-          <button onclick="guardarFormulario()" class="success">Guardar</button>
-          <button onclick="guardarYSeguir()" class="success">Guardar y sig.</button>
+          <button onclick="AllpaInformesCloudV8442.save()" class="success">Guardar</button>
+          <button onclick="AllpaInformesCloudV8442.saveAndNext()" class="success">Guardar y sig.</button>
         </div>
       </div>
       <div class="card search-card">
         <h2>2. Buscar informe registrado</h2>
         <div class="field"><label>Nro. eGOB guardado</label><input id="buscarEgobSide" inputmode="numeric" placeholder="Ej.: 1157249"></div>
-        <div class="search-actions"><button class="secondary" onclick="window.AllpaInformesCloudV8436?.refresh?.()">Buscar</button></div>
+        <div class="search-actions"><button class="secondary" onclick="window.AllpaInformesCloudV8442?.refresh?.()">Buscar</button></div>
         <div class="mini">Los informes guardados en Supabase aparecen abajo. El autoguardado local permanece activo como protección temporal mientras trabaja.</div>
         <div id="guardadosListaSide" class="saved-side" style="display:none!important" aria-hidden="true"></div>
         <div class="backup-actions" style="display:none!important" aria-hidden="true"><button class="secondary" onclick="exportarRespaldo()">Exportar</button><label class="button-label"><input type="file" id="importFileSide" accept=".json" style="display:none" onchange="importarRespaldo(event)"><button class="secondary" onclick="document.getElementById('importFileSide').click()">Importar</button></label></div>
@@ -3927,10 +3930,10 @@ header.no-print{padding-left:82px!important}
         <button class="tab-btn hidden-tab" data-tab="tab-apr" onclick="showTab('tab-apr')">Aprobatorio</button>
         <button class="tab-btn" data-tab="tab-vista" onclick="showTab('tab-vista')">Vista del informe</button>
       </div>
-      <div id="tab-info" class="tab active card no-print"><h2>Información general</h2><div id="infoForm"></div><div class="buttons"><button class="secondary" onclick="tabAnterior()">Atrás</button><button onclick="guardarYSeguir()" class="success">Guardar y siguiente</button></div></div>
-      <div id="tab-req" class="tab card no-print"><h2>Requisitos</h2><div id="reqNormativaNote" class="note-box"></div><div id="requisitosForm"></div><div class="buttons"><button class="secondary" onclick="tabAnterior()">Atrás</button><button onclick="guardarYSeguir()" class="success">Guardar y siguiente</button></div></div>
-      <div id="tab-obs" class="tab card no-print"><h2>Observaciones</h2><div id="observacionesForm"></div><div class="buttons"><button class="secondary" onclick="tabAnterior()">Atrás</button><button onclick="guardarYSeguir()" class="success">Guardar y siguiente</button></div></div>
-      <div id="tab-apr" class="tab card no-print"><h2>Información complementaria para informe aprobatorio</h2><div id="aprobatorioForm"></div><div class="buttons"><button class="secondary" onclick="tabAnterior()">Atrás</button><button onclick="guardarYSeguir()" class="success">Guardar y siguiente</button></div></div>
+      <div id="tab-info" class="tab active card no-print"><h2>Información general</h2><div id="infoForm"></div><div class="buttons"><button class="secondary" onclick="tabAnterior()">Atrás</button><button onclick="AllpaInformesCloudV8442.saveAndNext()" class="success">Guardar y siguiente</button></div></div>
+      <div id="tab-req" class="tab card no-print"><h2>Requisitos</h2><div id="reqNormativaNote" class="note-box"></div><div id="requisitosForm"></div><div class="buttons"><button class="secondary" onclick="tabAnterior()">Atrás</button><button onclick="AllpaInformesCloudV8442.saveAndNext()" class="success">Guardar y siguiente</button></div></div>
+      <div id="tab-obs" class="tab card no-print"><h2>Observaciones</h2><div id="observacionesForm"></div><div class="buttons"><button class="secondary" onclick="tabAnterior()">Atrás</button><button onclick="AllpaInformesCloudV8442.saveAndNext()" class="success">Guardar y siguiente</button></div></div>
+      <div id="tab-apr" class="tab card no-print"><h2>Información complementaria para informe aprobatorio</h2><div id="aprobatorioForm"></div><div class="buttons"><button class="secondary" onclick="tabAnterior()">Atrás</button><button onclick="AllpaInformesCloudV8442.saveAndNext()" class="success">Guardar y siguiente</button></div></div>
       <div id="tab-guardados" class="tab card no-print"><h2>Buscar y recuperar formularios</h2><div class="row"><div class="field"><label>Buscar por Nro. eGOB</label><input id="buscarEgob" placeholder="Ej.: 1157249"></div><div class="field"><label>&nbsp;</label><button onclick="cargarPorBusqueda()">Buscar y cargar</button></div></div><div class="buttons"><button class="secondary" onclick="exportarRespaldo()">Exportar respaldo JSON</button><label class="button-label"><input type="file" id="importFile" accept=".json" style="display:none" onchange="importarRespaldo(event)"><button class="secondary" onclick="document.getElementById('importFile').click()">Importar respaldo JSON</button></label></div><div id="guardadosLista" style="margin-top:12px"></div></div>
       <div id="tab-vista" class="tab"><div id="copyPanelAprobatorio" class="copy-egob-panel no-print hidden"><button id="btnCopiarAprobatorioVista" onclick="copiarInformeAprobatorio()" title="Copiar informe aprobatorio para pegar en eGOB" aria-label="Copiar informe aprobatorio">📋</button><button onclick="imprimirInforme()" class="print-mini" title="Imprimir o guardar PDF">PDF</button></div><div class="report-wrap"><div id="report" class="report"></div></div></div>
     </section>
@@ -9656,7 +9659,7 @@ function setupDesistimientoUIV69(){
     const div=document.createElement('div');
     div.id='tab-des';
     div.className='tab card no-print';
-    div.innerHTML='<h2>Desistimiento</h2><div id="desistimientoForm"></div><div class="buttons"><button class="secondary" onclick="tabAnterior()">Atrás</button><button onclick="guardarYSeguir()" class="success">Guardar y siguiente</button></div>';
+    div.innerHTML='<h2>Desistimiento</h2><div id="desistimientoForm"></div><div class="buttons"><button class="secondary" onclick="tabAnterior()">Atrás</button><button onclick="AllpaInformesCloudV8442.saveAndNext()" class="success">Guardar y siguiente</button></div>';
     const vista=document.getElementById('tab-vista');
     section.insertBefore(div, vista || null);
   }
@@ -18412,7 +18415,7 @@ function ensureHeaderReportActionsV131(){
     actions.className='header-report-actions-v131 no-print';
     actions.innerHTML=`
       <button type="button" class="header-report-action-v131 action-new-v131" onclick="nuevoFormulario()" title="Nuevo formulario" aria-label="Nuevo formulario">${newIconV131()}</button>
-      <button type="button" class="header-report-action-v131" onclick="guardarFormulario()" title="Guardar formulario" aria-label="Guardar formulario">${saveIconV131()}</button>`;
+      <button type="button" class="header-report-action-v131" onclick="AllpaInformesCloudV8442.save()" title="Guardar formulario" aria-label="Guardar formulario">${saveIconV131()}</button>`;
   }
   if(actions.previousElementSibling!==title) title.insertAdjacentElement('afterend',actions);
 }
@@ -46912,7 +46915,7 @@ window.buildEgobBodyV8432=function(){
 <script id="allpa-informes-cloud-v8436">
 (function(){
 'use strict';
-const VERSION='8.4.41';
+const VERSION='8.4.42';
 const SB_URL='https://lfinvpmobnczgtabtwfs.supabase.co';
 const SB_KEY='sb_publishable_oARH0ZQa0_d8w_dkYYd1dw_NlWSUn9i';
 const AUTOSAVE_MS=2200;
@@ -47124,12 +47127,98 @@ function installWrappers(){
 }
 async function boot(){
   mount();installWrappers();await restoreSession();await refreshCloudRows(false);
-  /* V8.4.41: Supabase solo se actualiza mediante acciones explícitas de Guardar.
+  /* V8.4.42: Supabase solo se actualiza mediante acciones explícitas de Guardar.
      El autoguardado local V7.9.11 (IndexedDB) continúa activo e independiente. */
   setInterval(()=>{mount();installWrappers()},3000);
 }
 window.AllpaInformesCloudV8436=Object.freeze({VERSION,save:()=>saveCurrent({silent:false}),refresh:()=>refreshCloudRows(true),open:openCloud,payload:()=>payloadFromSnapshot(state),rows:()=>clone(cloudRows)});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,250));else setTimeout(boot,250);
+})();
+</script>
+
+
+<style id="allpa-informes-cloud-v8442-style">
+#cloudHeaderStatusV8442{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:4px 8px;border-radius:999px;border:1px solid #9dd5b5;background:#ecfdf3;color:#12633c;font-size:9px;font-weight:900;letter-spacing:.25px;white-space:nowrap;vertical-align:middle}
+#cloudHeaderStatusV8442::before{content:'●';font-size:8px}
+#cloudHeaderStatusV8442.error{border-color:#e6a6a6;background:#fff1f1;color:#8b2020}
+@media print{#cloudHeaderStatusV8442{display:none!important}}
+</style>
+<script id="allpa-informes-cloud-v8442-direct-save">
+(function(){
+'use strict';
+const VERSION='8.4.42';
+let saving=false;
+function clean(v){return String(v??'').trim()}
+function currentEgob(){
+  try{if(typeof state!=='undefined'&&state)return clean(state.egobBaseV119||state.egobBaseV116||state.egob||'').match(/\d+/)?.[0]||''}catch(_e){}
+  return clean(document.getElementById('egob')?.value||'').replace(/\D/g,'');
+}
+function headerChip(text='SUPABASE V8.4.42',error=false){
+  let h=document.querySelector('header.no-print'); if(!h)return;
+  let chip=document.getElementById('cloudHeaderStatusV8442');
+  if(!chip){chip=document.createElement('span');chip.id='cloudHeaderStatusV8442';const title=h.querySelector('h1');if(title)title.insertAdjacentElement('afterend',chip);else h.appendChild(chip)}
+  chip.textContent=text;chip.classList.toggle('error',!!error);
+}
+async function localAutosave(){
+  try{
+    if(window.AllpaFixesV7911?.autosave){await window.AllpaFixesV7911.autosave(true);return true}
+    if(typeof dbPut==='function' && typeof state!=='undefined' && state){
+      if(typeof collectTop==='function')collectTop();
+      state.updatedAt=new Date().toISOString(); if(!state.createdAt)state.createdAt=state.updatedAt;
+      await dbPut(JSON.parse(JSON.stringify(state))); return true;
+    }
+  }catch(e){console.warn('[ALLPA V8.4.42] autoguardado local',e)}
+  return false;
+}
+async function save(){
+  if(saving)return false;
+  saving=true;
+  try{
+    if(typeof validateTop==='function' && !validateTop())return false;
+    try{if(typeof collectTop==='function')collectTop()}catch(_e){}
+    await localAutosave();
+    const cloud=window.AllpaInformesCloudV8436;
+    if(!cloud?.save)throw new Error('El módulo Supabase de Informes no está disponible. Recargue la página con Ctrl+F5.');
+    headerChip('GUARDANDO EN SUPABASE…');
+    const row=await cloud.save();
+    if(!row?.id)throw new Error('Supabase no confirmó el registro del Informe.');
+    const eg=currentEgob()||row.egob||'';
+    headerChip('SUPABASE ✓ · V8.4.42');
+    try{if(typeof msg==='function')msg('Informe guardado correctamente en Supabase'+(eg?' · eGOB '+eg:''),true)}catch(_e){}
+    return true;
+  }catch(e){
+    console.error('[ALLPA V8.4.42] Guardar Supabase',e);
+    headerChip('SUPABASE · ERROR',true);
+    try{if(typeof msg==='function')msg('No se pudo guardar en Supabase. El autoguardado local permanece disponible.',false)}catch(_e){}
+    alert('No se pudo guardar el Informe en Supabase.\n\n'+(e?.message||e));
+    return false;
+  }finally{saving=false}
+}
+async function saveAndNext(){
+  const ok=await save(); if(!ok)return false;
+  try{
+    const arr=typeof tabsForCurrentReport==='function'?tabsForCurrentReport():[];
+    const cur=typeof currentTabId==='function'?currentTabId():'';
+    const i=arr.indexOf(cur);
+    if(arr.length&&typeof showTab==='function')showTab(arr[Math.min(arr.length-1,Math.max(0,i+1))]);
+  }catch(e){console.warn('[ALLPA V8.4.42] siguiente',e)}
+  return true;
+}
+function refresh(){return window.AllpaInformesCloudV8436?.refresh?.()}
+function open(id){return window.AllpaInformesCloudV8436?.open?.(id)}
+function boot(){
+  headerChip('SUPABASE V8.4.42');
+  // Reescribe cualquier botón que una capa histórica vuelva a crear.
+  document.querySelectorAll('button').forEach(btn=>{
+    const oc=String(btn.getAttribute('onclick')||'');
+    const title=String(btn.getAttribute('title')||'').toLowerCase();
+    if(oc==='guardarFormulario()'||title==='guardar formulario')btn.setAttribute('onclick','AllpaInformesCloudV8442.save()');
+    if(oc==='guardarYSeguir()')btn.setAttribute('onclick','AllpaInformesCloudV8442.saveAndNext()');
+  });
+}
+window.AllpaInformesCloudV8442=Object.freeze({VERSION,save,saveAndNext,refresh,open});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,50));else setTimeout(boot,50);
+setInterval(boot,1500);
 })();
 </script>
 
