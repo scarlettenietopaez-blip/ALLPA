@@ -7,7 +7,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ALLPA · Informe Estructural</title>
 <link rel="icon" type="image/png" href="../assets/logo-allpa-20264.png?v=2">
-<!-- ALLPA Revisiones Estructurales V7.9.62 · Oculta urbano/rural y coordenadas en Aprobatorio 2026-11-10 -->
+<!-- ALLPA Revisiones Estructurales V7.9.63 · Integración eGOB para Aprobatorio y Desistimiento 2026-11-25 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--azul:#06375d;--azul2:#075681;--rojo:#b91d35;--ink:#17344d;--muted:#62788b;--line:#c8d8e4;--bg:#f1f6f9;--ok:#0d7a46;--warn:#8a5a00}
@@ -380,6 +380,61 @@ button{border:0;border-radius:10px;padding:9px 12px;font-weight:800;cursor:point
 .struct-annex-planos > input{justify-self:center}
 @media(max-width:1100px){.struct-annex-card{padding-bottom:18px}.struct-annex-table{min-width:1080px}}
 </style>
+
+<style id="allpa-struct-egob-v7963-style">
+.struct-egob-bridge-v7963{
+  margin:0 0 14px;
+  padding:12px 13px;
+  border:1px solid #b9d2e6;
+  border-radius:12px;
+  background:#f6fbff;
+  box-shadow:0 4px 14px rgba(18,58,92,.06);
+}
+.struct-egob-grid-v7963{
+  display:grid;
+  grid-template-columns:minmax(260px,1fr) minmax(220px,38%);
+  gap:9px;
+  align-items:end;
+}
+.struct-egob-bridge-v7963 label{
+  display:block;
+  margin:0 0 5px;
+  color:#173a59;
+  font-size:9px;
+  font-weight:900;
+  text-transform:uppercase;
+}
+.struct-egob-bridge-v7963 input{
+  width:100%;
+  box-sizing:border-box;
+  border:1px solid #b8c8d8;
+  border-radius:9px;
+  padding:9px 10px;
+  background:#fff;
+  color:#17324d;
+  font-size:11px;
+}
+.struct-egob-open-v7963{
+  border:1px solid #0d416b;
+  border-radius:9px;
+  background:#fff;
+  color:#0d416b;
+  padding:10px 14px;
+  font-size:10px;
+  font-weight:900;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.struct-egob-open-v7963:hover{background:#f0f7fb}
+@media(max-width:760px){
+  .struct-egob-grid-v7963{grid-template-columns:1fr}
+  .struct-egob-open-v7963{width:100%}
+}
+@media print{
+  .struct-egob-bridge-v7963{display:none!important}
+}
+</style>
+
 </head>
 <body>
 <header class="struct-topbar no-print">
@@ -845,7 +900,304 @@ function setPrintBlockerStruct(errors){
 window.addEventListener('beforeprint',()=>{const errors=validate();if(errors.length)setPrintBlockerStruct(errors)});
 window.addEventListener('afterprint',()=>{document.body.classList.remove('printing-observaciones','struct-print-blocked');const box=$('structPrintBlockerStruct');if(box)box.innerHTML=''});
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&String(e.key||'').toLowerCase()==='p'){const errors=validate();if(errors.length){e.preventDefault();allowReportOutputStruct('generar el PDF')}}});
-function renderVista(){const t=state.tipo;const box=$('vista');if(!t){box.innerHTML='<div class="note">Seleccione el tipo de informe para generar la vista.</div>';return}const guard=outputGuardNoticeStruct();if(t==='OBSERVACIONES'){box.innerHTML=`${guard}<div class="view-toolbar no-print"><button type="button" class="view-mini-btn primary" onclick="copyBlock('obs')"><span class="icon">▣</span><span>COPIAR</span></button><button type="button" class="view-mini-btn" onclick="printObservaciones()"><span>PDF</span></button></div><div id="structPagedPreview" class="struct-paged-preview"></div><div id="structReportSourceHost" class="struct-report-source-host">${reportObservaciones()}</div>`;requestAnimationFrame(()=>buildPagedPreviewStruct());return}if(t==='APROBATORIO'){box.innerHTML=`${guard}<div class="memo-panel"><div class="copy-card"><div class="copy-head"><strong>ASUNTO</strong><button class="btn btn-outline" onclick="copyBlock('aprSub')">COPIAR ASUNTO</button></div><div class="copy-body">${h(aprobatorioSubject())}</div></div><div class="copy-card"><div class="copy-head"><strong>CUERPO</strong><button class="btn btn-outline" onclick="copyBlock('aprBody')">COPIAR CUERPO</button></div><div class="copy-body">${aprobatorioBody()}</div></div><div class="copy-card"><div class="copy-head"><strong>ANEXOS</strong><button class="btn btn-outline" onclick="copyBlock('aprAx')">COPIAR ANEXOS</button></div><div class="copy-body">${annexHtml()}</div></div></div>`;return}box.innerHTML=`${guard}<div class="des-copy-panel no-print"><div class="copy-card"><div class="copy-head"><strong>ASUNTO</strong><button class="btn btn-outline" onclick="copyBlock('desSub')">COPIAR ASUNTO</button></div><div class="copy-body">${h(desistSubject())}</div></div><div class="copy-card"><div class="copy-head"><strong>ANEXOS</strong><button class="btn btn-outline" onclick="copyBlock('desAx')">COPIAR ANEXOS</button></div><div class="copy-body">${annexHtml()}</div></div></div><div class="view-toolbar no-print"><button type="button" class="view-mini-btn primary" onclick="copyBlock('desReport')"><span class="icon">▣</span><span>COPIAR</span></button><button type="button" class="view-mini-btn" onclick="printObservaciones()"><span>PDF</span></button></div><div id="structPagedPreview" class="struct-paged-preview"></div><div id="structReportSourceHost" class="struct-report-source-host">${reportDesistimiento()}</div>`;requestAnimationFrame(()=>buildPagedPreviewStruct())}
+
+/* ============================================================
+   ALLPA · Revisiones Estructurales · eGOB V7.9.63
+   Aprobatorio + Desistimiento
+   ============================================================ */
+const STRUCT_EGOB_NEW_V7963='https://egobedoc.gadmriobamba.gob.ec:8081/issues/new';
+const STRUCT_EGOB_TRACKER_V7963='167';
+
+function structEgobPrincipalV7963(){
+  return clean(state?.info?.egob||request?.egob||'').replace(/\D/g,'');
+}
+function structEgobTargetV7963(){
+  const saved=clean(state?.info?.egobResponder||'').replace(/\D/g,'');
+  return saved||structEgobPrincipalV7963();
+}
+window.updateStructEgobTargetV7963=function(value){
+  const id=String(value||'').replace(/\D/g,'');
+  state.info.egobResponder=id;
+  saveLocal(false);
+};
+function structEgobBridgeV7963(){
+  if(!['APROBATORIO','DESISTIMIENTO'].includes(state.tipo))return '';
+  const target=structEgobTargetV7963();
+  return `<section class="struct-egob-bridge-v7963 no-print">
+    <div class="struct-egob-grid-v7963">
+      <div>
+        <label>N.º trámite a responder</label>
+        <input id="structEgobTargetV7963"
+               type="text"
+               inputmode="numeric"
+               value="${h(target)}"
+               placeholder="ID del trámite eGOB"
+               oninput="updateStructEgobTargetV7963(this.value)">
+      </div>
+      <button type="button"
+              class="struct-egob-open-v7963"
+              onclick="openStructEgobV7963()">
+        ABRIR / FIRMAR EN eGOB
+      </button>
+    </div>
+  </section>`;
+}
+function structEgobB64UrlV7963(obj){
+  const bytes=new TextEncoder().encode(JSON.stringify(obj));
+  let binary='';
+  const step=0x8000;
+  for(let i=0;i<bytes.length;i+=step){
+    binary+=String.fromCharCode(...bytes.subarray(i,i+step));
+  }
+  return btoa(binary)
+    .replace(/\+/g,'-')
+    .replace(/\//g,'_')
+    .replace(/=+$/,'');
+}
+function structEgobAnnexTextV7963(){
+  const rows=Array.isArray(state?.anexos)?state.anexos:[];
+  return rows
+    .filter(r=>clean(r?.fojas)||r?.incluyePlanos||r?.incluyeCds)
+    .map((r,i)=>annexLine(r,i))
+    .filter(Boolean)
+    .join('\n\n');
+}
+function structEgobPlainFromHtmlV7963(html){
+  const d=document.createElement('div');
+  d.innerHTML=html||'';
+  return clean(d.innerText||d.textContent||'');
+}
+function structEgobAprobatorioHtmlV7963(){
+  const host=document.createElement('div');
+  host.innerHTML=aprobatorioBody();
+
+  host.querySelectorAll('p').forEach(el=>{
+    el.style.cssText='margin:0 0 8px;text-align:justify;line-height:1.28;';
+  });
+  host.querySelectorAll('h3').forEach(el=>{
+    el.style.cssText='margin:12px 0 6px;font-size:11pt;font-weight:700;border-bottom:1px solid #222;padding-bottom:3px;';
+  });
+  host.querySelectorAll('ul').forEach(el=>{
+    el.style.cssText='margin:5px 0 10px 20px;padding:0;';
+  });
+  host.querySelectorAll('li').forEach(el=>{
+    el.style.cssText='margin:0 0 5px;line-height:1.25;text-align:justify;';
+  });
+  host.querySelectorAll('.ordinance,.article-lines').forEach(el=>{
+    el.style.setProperty('font-size','10pt','important');
+    el.style.setProperty('line-height','1.2','important');
+  });
+
+  return `<div class="report report-estructural-aprobatorio"
+               data-allpa-egob-prepared="1"
+               style="font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.25;color:#000;">
+            ${host.innerHTML}
+          </div>`;
+}
+function structEgobDesistimientoHtmlV7963(){
+  const source=document.querySelector('#structReportSourceHost .report-content');
+  let clone=null;
+
+  if(source){
+    clone=source.cloneNode(true);
+  }else{
+    const temp=document.createElement('div');
+    temp.innerHTML=reportDesistimiento();
+    clone=temp.querySelector('.report-content')?.cloneNode(true);
+  }
+  if(!clone)return reportDesistimiento();
+
+  clone.removeAttribute('id');
+  clone.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+
+  clone.style.cssText='font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.25;color:#000;width:100%;';
+
+  clone.querySelectorAll('p').forEach(el=>{
+    el.style.cssText='margin:0 0 8px;text-align:justify;line-height:1.25;';
+  });
+
+  clone.querySelectorAll('.report-document-title').forEach(el=>{
+    el.style.cssText='text-align:center;font-size:11pt;line-height:1.25;font-weight:700;margin:0 0 12px;';
+  });
+  clone.querySelectorAll('.report-document-title .municipio,.report-document-title .tipo').forEach(el=>{
+    el.style.cssText='display:block;font-weight:700;';
+  });
+
+  clone.querySelectorAll('.report-section-title').forEach(el=>{
+    el.style.cssText='display:block;width:100%;box-sizing:border-box;margin:12px 0 6px;padding:0 0 3px;border-bottom:1px solid #222;font-size:11pt;font-weight:700;';
+  });
+  clone.querySelectorAll('.report-section-title span').forEach(el=>{
+    el.style.setProperty('font-weight','700','important');
+  });
+
+  clone.querySelectorAll('table').forEach(table=>{
+    table.style.cssText='width:100%;max-width:100%;border-collapse:collapse;border-spacing:0;table-layout:fixed;margin:4px 0 10px;page-break-inside:auto;break-inside:auto;';
+    table.setAttribute('width','100%');
+
+    // No permitir que eGOB repita encabezados al paginar.
+    const thead=table.querySelector(':scope > thead');
+    if(thead){
+      let tbody=table.querySelector(':scope > tbody');
+      if(!tbody){
+        tbody=document.createElement('tbody');
+        table.appendChild(tbody);
+      }
+      [...thead.querySelectorAll(':scope > tr')].reverse().forEach(row=>{
+        tbody.insertBefore(row,tbody.firstChild);
+      });
+      thead.remove();
+    }
+  });
+
+  clone.querySelectorAll('th,td').forEach(cell=>{
+    cell.style.setProperty('border','1px solid #000','important');
+    cell.style.setProperty('padding','4px 5px','important');
+    cell.style.setProperty('vertical-align','top','important');
+    cell.style.setProperty('box-sizing','border-box','important');
+    cell.style.setProperty('white-space','normal','important');
+    cell.style.setProperty('word-break','normal','important');
+    cell.style.setProperty('overflow-wrap','break-word','important');
+  });
+  clone.querySelectorAll('th').forEach(cell=>{
+    cell.style.setProperty('background','#d9d9d9','important');
+    cell.style.setProperty('font-weight','700','important');
+    cell.style.setProperty('text-align','center','important');
+  });
+
+  clone.querySelectorAll('.des-data-table').forEach(table=>{
+    table.style.setProperty('font-size','8.5pt','important');
+    const cols=table.querySelectorAll('col');
+    const widths=['22%','40%','18%','20%'];
+    cols.forEach((col,i)=>{
+      if(widths[i]){
+        col.setAttribute('width',widths[i]);
+        col.style.setProperty('width',widths[i],'important');
+      }
+    });
+  });
+  clone.querySelectorAll('.des-data-table td.label').forEach(cell=>{
+    cell.style.setProperty('background','#dedede','important');
+    cell.style.setProperty('font-weight','700','important');
+    cell.style.setProperty('text-transform','uppercase','important');
+  });
+  clone.querySelectorAll('.des-data-table td.center').forEach(cell=>{
+    cell.style.setProperty('text-align','center','important');
+  });
+  clone.querySelectorAll('.des-data-table td.des-section').forEach(cell=>{
+    cell.style.setProperty('background','#d7d7d7','important');
+    cell.style.setProperty('text-align','center','important');
+    cell.style.setProperty('font-weight','700','important');
+  });
+
+  clone.querySelectorAll('.des-criterion-table').forEach(table=>{
+    table.style.setProperty('font-size','8.5pt','important');
+
+    const rows=[...table.querySelectorAll('tr')];
+    rows.forEach(row=>{
+      const cells=[...row.children];
+      const widths=['7%','46.5%','46.5%'];
+      cells.forEach((cell,i)=>{
+        if(widths[i]){
+          cell.setAttribute('width',widths[i]);
+          cell.style.setProperty('width',widths[i],'important');
+          if(i===0)cell.style.setProperty('text-align','center','important');
+        }
+      });
+      row.style.setProperty('page-break-inside','avoid','important');
+      row.style.setProperty('break-inside','avoid','important');
+    });
+  });
+
+  clone.querySelectorAll('.signature-space').forEach(el=>{
+    el.style.cssText='height:42px;';
+  });
+  clone.querySelectorAll('.signature').forEach(el=>{
+    el.style.setProperty('margin-top','14px','important');
+  });
+
+  return `<div class="report report-desistimiento"
+               data-allpa-egob-prepared="1"
+               data-egob-flow="structural-desistimiento"
+               style="width:100%;font-family:Arial,Helvetica,sans-serif;color:#000;">
+            ${clone.outerHTML}
+          </div>`;
+}
+function structEgobPayloadV7963(){
+  const anexo=structEgobAnnexTextV7963();
+
+  if(state.tipo==='APROBATORIO'){
+    const body=structEgobAprobatorioHtmlV7963();
+    return {
+      subject:aprobatorioSubject(),
+      anexo,
+      body_html:body,
+      body_text:structEgobPlainFromHtmlV7963(body)
+    };
+  }
+
+  if(state.tipo==='DESISTIMIENTO'){
+    const body=structEgobDesistimientoHtmlV7963();
+    return {
+      subject:desistSubject(),
+      anexo,
+      body_html:body,
+      body_text:structEgobPlainFromHtmlV7963(body)
+    };
+  }
+
+  return {subject:'',anexo:'',body_html:'',body_text:''};
+}
+function structEgobBuildUrlV7963(target,payload){
+  const u=new URL(STRUCT_EGOB_NEW_V7963);
+  u.searchParams.set('issue[parent_issue_id]',target);
+  u.searchParams.set('issue[tracker_id]',STRUCT_EGOB_TRACKER_V7963);
+  const url=u.toString()+'#allpa='+structEgobB64UrlV7963(payload);
+  if(url.length>1800000){
+    throw new Error('El contenido supera el tamaño seguro para transferirlo a eGOB.');
+  }
+  return url;
+}
+window.openStructEgobV7963=function(){
+  if(!['APROBATORIO','DESISTIMIENTO'].includes(state.tipo)){
+    alert('La conexión eGOB está habilitada para Informe Técnico Aprobatorio e Informe de Desistimiento.');
+    return;
+  }
+
+  if(typeof allowReportOutputStruct==='function' && !allowReportOutputStruct('abrir eGOB'))return;
+
+  const input=document.getElementById('structEgobTargetV7963');
+  const principal=structEgobPrincipalV7963();
+  const target=String(input?.value||state.info.egobResponder||principal||'').replace(/\D/g,'');
+
+  if(!target){
+    alert('No existe un N.º de trámite eGOB para responder.');
+    input?.focus();
+    return;
+  }
+
+  state.info.egobResponder=target;
+  saveLocal(false);
+
+  const payload=structEgobPayloadV7963();
+  const errors=[];
+  if(!clean(payload.subject))errors.push('El Asunto está vacío.');
+  if(!clean(payload.body_text))errors.push('El Cuerpo del documento está vacío.');
+
+  if(errors.length){
+    alert('No se puede abrir eGOB todavía:\n\n- '+errors.join('\n- '));
+    return;
+  }
+
+  try{
+    const url=structEgobBuildUrlV7963(target,payload);
+    window.open(url,'_blank','noopener');
+  }catch(err){
+    alert('No se pudo preparar eGOB:\n\n'+String(err?.message||err));
+  }
+};
+
+
+function renderVista(){const t=state.tipo;const box=$('vista');if(!t){box.innerHTML='<div class="note">Seleccione el tipo de informe para generar la vista.</div>';return}const guard=outputGuardNoticeStruct();if(t==='OBSERVACIONES'){box.innerHTML=`${guard}<div class="view-toolbar no-print"><button type="button" class="view-mini-btn primary" onclick="copyBlock('obs')"><span class="icon">▣</span><span>COPIAR</span></button><button type="button" class="view-mini-btn" onclick="printObservaciones()"><span>PDF</span></button></div><div id="structPagedPreview" class="struct-paged-preview"></div><div id="structReportSourceHost" class="struct-report-source-host">${reportObservaciones()}</div>`;requestAnimationFrame(()=>buildPagedPreviewStruct());return}if(t==='APROBATORIO'){box.innerHTML=`${structEgobBridgeV7963()}${guard}<div class="memo-panel"><div class="copy-card"><div class="copy-head"><strong>ASUNTO</strong><button class="btn btn-outline" onclick="copyBlock('aprSub')">COPIAR ASUNTO</button></div><div class="copy-body">${h(aprobatorioSubject())}</div></div><div class="copy-card"><div class="copy-head"><strong>CUERPO</strong><button class="btn btn-outline" onclick="copyBlock('aprBody')">COPIAR CUERPO</button></div><div class="copy-body">${aprobatorioBody()}</div></div><div class="copy-card"><div class="copy-head"><strong>ANEXOS</strong><button class="btn btn-outline" onclick="copyBlock('aprAx')">COPIAR ANEXOS</button></div><div class="copy-body">${annexHtml()}</div></div></div>`;return}box.innerHTML=`${structEgobBridgeV7963()}${guard}<div class="des-copy-panel no-print"><div class="copy-card"><div class="copy-head"><strong>ASUNTO</strong><button class="btn btn-outline" onclick="copyBlock('desSub')">COPIAR ASUNTO</button></div><div class="copy-body">${h(desistSubject())}</div></div><div class="copy-card"><div class="copy-head"><strong>ANEXOS</strong><button class="btn btn-outline" onclick="copyBlock('desAx')">COPIAR ANEXOS</button></div><div class="copy-body">${annexHtml()}</div></div></div><div class="view-toolbar no-print"><button type="button" class="view-mini-btn primary" onclick="copyBlock('desReport')"><span class="icon">▣</span><span>COPIAR</span></button><button type="button" class="view-mini-btn" onclick="printObservaciones()"><span>PDF</span></button></div><div id="structPagedPreview" class="struct-paged-preview"></div><div id="structReportSourceHost" class="struct-report-source-host">${reportDesistimiento()}</div>`;requestAnimationFrame(()=>buildPagedPreviewStruct())}
 
 function mergeSharedStateStruct(saved){
  if(!saved||typeof saved!=='object')return;
