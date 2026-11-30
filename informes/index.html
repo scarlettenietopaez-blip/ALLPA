@@ -46889,5 +46889,260 @@ window.buildEgobBodyV8432=function(){
 })();
 </script>
 
+
+<style id="allpa-informes-cloud-v8436-style">
+.side-actions-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tech-cloud-chip-v8436{display:inline-flex;align-items:center;justify-content:center;min-height:21px;padding:3px 8px;border-radius:999px;border:1px solid #c9d4df;background:#f8fafc;color:#607080;font-size:9px;font-weight:900;letter-spacing:.2px;white-space:nowrap}
+.tech-cloud-chip-v8436.saved{border-color:#9dd5b5;background:#ecfdf3;color:#12633c}
+.tech-cloud-chip-v8436.saving{border-color:#e5c46a;background:#fff8df;color:#775600}
+.tech-cloud-chip-v8436.error{border-color:#e6a6a6;background:#fff1f1;color:#8b2020}
+.tech-cloud-panel-v8436{margin:10px 0 12px;padding:10px;border:1px solid #c9d8e5;border-radius:10px;background:#f8fbfd}
+.tech-cloud-panel-head-v8436{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.tech-cloud-panel-head-v8436 strong{font-size:10px;color:#173a59;text-transform:uppercase}
+.tech-cloud-panel-v8436 .mini{font-size:9px;line-height:1.35}
+.tech-cloud-list-v8436{display:grid;gap:7px;max-height:340px;overflow:auto;margin-top:8px}
+.tech-cloud-item-v8436{padding:8px;border:1px solid #d9e3eb;border-radius:8px;background:#fff}
+.tech-cloud-item-v8436 strong{display:block;font-size:10px;color:#163a59;line-height:1.3}
+.tech-cloud-item-v8436 .meta{display:block;margin-top:3px;color:#687889;font-size:9px;line-height:1.35}
+.tech-cloud-item-v8436 .buttons{margin-top:6px}
+.tech-cloud-local-label-v8436{margin:10px 0 4px;padding-top:8px;border-top:1px dashed #c9d8e5;color:#607080;font-size:9px;font-weight:800;text-transform:uppercase}
+.tech-cloud-migrate-v8436{padding:6px 8px!important;font-size:9px!important}
+@media print{.tech-cloud-chip-v8436,.tech-cloud-panel-v8436{display:none!important}}
+</style>
+<script id="allpa-informes-cloud-v8436">
+(function(){
+'use strict';
+const VERSION='8.4.36';
+const SB_URL='https://lfinvpmobnczgtabtwfs.supabase.co';
+const SB_KEY='sb_publishable_oARH0ZQa0_d8w_dkYYd1dw_NlWSUn9i';
+const AUTOSAVE_MS=2200;
+let client=null,profile=null,user=null,cloudRows=[];
+let currentCloudId='',currentCloudKey='';
+let busy=false,pending=false,timer=null,loadingCloud=false,installedSaveBase=null,installedNewBase=null;
+
+function clean(v){return String(v??'').trim()}
+function digits(v){return String(v||'').replace(/\D/g,'')}
+function upper(v){return clean(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase()}
+function clone(v){try{return structuredClone(v)}catch(_e){return JSON.parse(JSON.stringify(v))}}
+function escapeHtml(v){if(typeof window.esc==='function')return window.esc(v);return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))}
+function baseEgobValue(v){
+  const raw=clean(v);
+  try{if(typeof window.obsBaseEgobV119==='function'){const x=clean(window.obsBaseEgobV119(raw));if(x)return digits(x)}}catch(_e){}
+  const m=raw.match(/\d+/);return m?m[0]:digits(raw);
+}
+function projectValue(s){return clean(s?.projectType||localStorage.getItem('GADMR_PROJECT_TYPE_V123')||'obra_mayor_definitivo')||'obra_mayor_definitivo'}
+function canonicalType(s){
+  const t=upper(s?.tipoInforme||'');
+  if(t.includes('DESISTIMIENTO'))return 'DESISTIMIENTO';
+  if(t.includes('APROBATORIO'))return 'APROBATORIO';
+  if(t.includes('OBSERV'))return 'OBSERVACIONES';
+  return '';
+}
+function isSecondObs(s){return !!(s?.segundaObservacionV116||s?.fechaSubsanacionCincoDias||/2DO\s+INFORME/i.test(clean(s?.egob||'')))}
+function variantOf(s){const t=canonicalType(s);if(t==='OBSERVACIONES')return isSecondObs(s)?'OBSERVACIONES_2':'OBSERVACIONES_1';return t}
+function localKeyOf(s){
+  const eg=baseEgobValue(s?.egobBaseV119||s?.egobBaseV116||s?.egob||'');
+  const v=variantOf(s);
+  if(v==='OBSERVACIONES_2')return `${eg} - 2do Informe con Observaciones`;
+  if(v==='OBSERVACIONES_1')return `${eg} - Informe con Observaciones`;
+  try{if(window.PersistenceV22B?.recordKey){const k=clean(window.PersistenceV22B.recordKey(s));if(k)return k}}catch(_e){}
+  return clean(s?.egob||eg);
+}
+function logicalKey(s){const eg=baseEgobValue(s?.egobBaseV119||s?.egobBaseV116||s?.egob||'');const p=projectValue(s).toLowerCase();const v=variantOf(s);return eg&&v?`${eg}|${p}|${v}`:''}
+function statusOf(s){
+  const t=canonicalType(s);
+  if(t==='APROBATORIO'&&s?.phduInformeFinalizado)return 'REGISTRADO';
+  if(t==='DESISTIMIENTO'&&s?.phduDesistimientoFinalizado)return 'REGISTRADO';
+  return 'GUARDADO';
+}
+function officialIdOf(s){return clean(canonicalType(s)==='DESISTIMIENTO'?s?.phduDesistimientoId:s?.phduInformeId)}
+function officialNumberOf(s){
+  const x=canonicalType(s)==='DESISTIMIENTO'?s?.phduDesistimientoNumero:s?.phduNumeroInforme;
+  return x==null||x===''?'':String(x).replace(/\D/g,'');
+}
+function officialFormattedOf(s){return clean(canonicalType(s)==='DESISTIMIENTO'?s?.phduDesistimientoNumeroFormateado:s?.phduNumeroFormateado)}
+function payloadFromSnapshot(source,documentId=''){
+  const s=clone(source||{});
+  const eg=baseEgobValue(s.egobBaseV119||s.egobBaseV116||s.egob||'');
+  const tipo=canonicalType(s), variante=variantOf(s), proyecto=projectValue(s);
+  if(!eg||!tipo||!variante)return null;
+  return {
+    documento_id:documentId||null,
+    egob:eg,
+    tipo_proyecto:proyecto,
+    tipo_informe:tipo,
+    variante,
+    clave_local:localKeyOf(s),
+    estado:statusOf(s),
+    fecha_informe:clean(s.fechaRevision||'' )||null,
+    tecnico_nombre:clean(s.tecnico||''),
+    informe_registrado_id:officialIdOf(s)||null,
+    numero_informe:officialNumberOf(s)||null,
+    numero_formateado:officialFormattedOf(s),
+    datos_informe:s
+  };
+}
+function setChip(text,kind=''){
+  const el=document.getElementById('techCloudChipV8436');if(!el)return;
+  el.textContent=text;el.className='tech-cloud-chip-v8436 '+kind;
+}
+function canSave(){return !loadingCloud&&!!profile?.id&&!!payloadFromSnapshot(typeof state!=='undefined'?state:null)}
+function initClient(){
+  if(client)return client;
+  if(!window.supabase?.createClient)return null;
+  client=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'allpa-phdu-auth-v1'}});
+  return client;
+}
+async function restoreSession(){
+  const c=initClient();if(!c){setChip('LOCAL · SIN SUPABASE','error');return false}
+  try{
+    const {data,error}=await c.auth.getSession();if(error)throw error;
+    user=data?.session?.user||null;if(!user){profile=null;setChip('LOCAL · SIN SESIÓN','error');return false}
+    const {data:p,error:pe}=await c.from('phdu_profiles').select('id,correo,nombre_completo,rol,activo,cargo,firma_nombre,firma_cargo').eq('id',user.id).single();if(pe)throw pe;
+    profile=p;
+    if(!p?.activo||!['TECNICO','ADMIN'].includes(upper(p.rol))){setChip('SUPABASE · SIN PERMISO','error');return false}
+    setChip('SUPABASE LISTO','saved');return true;
+  }catch(e){console.warn('[Informes Cloud] sesión',e);setChip('LOCAL · ERROR','error');return false}
+}
+async function savePayload(payload,{silent=false}={}){
+  const c=initClient();if(!c)throw new Error('No se pudo cargar Supabase.');
+  if(!profile?.id){const ok=await restoreSession();if(!ok)throw new Error('No existe una sesión PHDU válida.');}
+  const {data,error}=await c.rpc('phdu_guardar_informe_tecnico_compartido',{p_payload:payload});if(error)throw error;
+  const row=Array.isArray(data)?data[0]:data;
+  if(!row?.id)throw new Error('Supabase no devolvió el identificador del Informe guardado.');
+  if(!silent)setChip('SUPABASE ✓','saved');
+  return row;
+}
+async function saveCurrent({silent=true}={}){
+  if(!canSave())return null;
+  if(busy){pending=true;return null}
+  busy=true;pending=false;setChip('GUARDANDO…','saving');
+  try{
+    try{if(typeof window.collectTop==='function')window.collectTop()}catch(_e){}
+    const key=logicalKey(state);const docId=(currentCloudId&&currentCloudKey===key)?currentCloudId:'';
+    const payload=payloadFromSnapshot(state,docId);if(!payload)return null;
+    const row=await savePayload(payload,{silent:true});
+    currentCloudId=row.id;currentCloudKey=key;
+    setChip(row.estado==='REGISTRADO'?'SUPABASE · REGISTRADO ✓':'SUPABASE ✓','saved');
+    if(!silent)try{if(typeof window.msg==='function')window.msg('Informe respaldado en Supabase.',true)}catch(_e){}
+    await refreshCloudRows(false);
+    return row;
+  }catch(e){console.warn('[Informes Cloud] guardado',e);setChip('LOCAL · ERROR','error');if(!silent)alert('No se pudo guardar el Informe en Supabase.\n\n'+(e.message||e));return null}
+  finally{busy=false;if(pending){pending=false;schedule(700)}}
+}
+function schedule(delay=AUTOSAVE_MS){if(!canSave())return;clearTimeout(timer);timer=setTimeout(()=>saveCurrent({silent:true}),delay)}
+function cloudTitle(row){
+  const proj=/anteproyecto/i.test(row.tipo_proyecto||'')?'Anteproyecto':'Obra Mayor';
+  const typ=row.variante==='OBSERVACIONES_2'?'2do Informe con Observaciones':row.tipo_informe==='OBSERVACIONES'?'Informe con Observaciones':row.tipo_informe==='APROBATORIO'?'Informe Técnico Aprobatorio':'Informe de Desistimiento';
+  return `eGOB ${row.egob} · ${typ} · ${proj}`;
+}
+function filteredRows(){
+  const q=digits(document.getElementById('buscarEgobSide')?.value||document.getElementById('buscarEgob')?.value||'');
+  return q?cloudRows.filter(r=>String(r.egob||'').includes(q)):cloudRows;
+}
+function renderCloudRows(){
+  const box=document.getElementById('techCloudListV8436');if(!box)return;
+  const arr=filteredRows();
+  if(!arr.length){box.innerHTML='<div class="mini">No existen Informes compartidos en Supabase para este filtro.</div>';refreshMigrationButton();return}
+  box.innerHTML=arr.slice(0,250).map(r=>`<div class="tech-cloud-item-v8436">
+    <strong>${escapeHtml(cloudTitle(r))}</strong>
+    <span class="meta">Estado: ${escapeHtml(r.estado||'GUARDADO')} · Técnico: ${escapeHtml(r.actualizado_por_nombre||r.tecnico_nombre||r.creador_nombre||'—')}<br>Actualizado: ${escapeHtml(String(r.actualizado_en||'').replace('T',' ').slice(0,16))}</span>
+    <div class="buttons"><button type="button" class="secondary" onclick="AllpaInformesCloudV8436.open('${escapeHtml(r.id)}')">Abrir</button></div>
+  </div>`).join('');
+  refreshMigrationButton();
+}
+async function refreshCloudRows(showError=true){
+  const c=initClient();if(!c)return [];
+  if(!profile?.id){const ok=await restoreSession();if(!ok)return []}
+  try{
+    const {data,error}=await c.rpc('phdu_listar_informes_tecnicos_compartidos');if(error)throw error;
+    cloudRows=Array.isArray(data)?data:[];renderCloudRows();return cloudRows;
+  }catch(e){console.warn('[Informes Cloud] lista',e);if(showError){const b=document.getElementById('techCloudListV8436');if(b)b.innerHTML='<div class="mini" style="color:#8b2020">No se pudo consultar Supabase. Verifique que la migración SQL esté ejecutada.</div>'}return []}
+}
+async function openCloud(id){
+  const c=initClient();if(!c)return;
+  try{
+    if(!profile?.id){const ok=await restoreSession();if(!ok)throw new Error('Debe iniciar sesión en ALLPA.')}
+    setChip('CARGANDO…','saving');
+    const {data,error}=await c.rpc('phdu_obtener_informe_tecnico_compartido',{p_documento_id:id});if(error)throw error;
+    const row=Array.isArray(data)?data[0]:data;if(!row?.datos_informe)throw new Error('El registro no contiene el snapshot del Informe.');
+    loadingCloud=true;
+    const snap=clone(row.datos_informe);
+    if(!snap.projectType)snap.projectType=row.tipo_proyecto||'obra_mayor_definitivo';
+    const base=baseEgobValue(row.egob||snap.egob||'');
+    if(row.variante==='OBSERVACIONES_2'){snap.egob=`${base} - 2do Informe con Observaciones`;snap.segundaObservacionV116=true;snap.fechaSubsanacionCincoDias=true}
+    else if(row.variante==='OBSERVACIONES_1'){snap.egob=`${base} - Informe con Observaciones`;snap.segundaObservacionV116=false;snap.fechaSubsanacionCincoDias=false}
+    else snap.egob=base;
+    const key=clean(row.clave_local)||localKeyOf(snap)||snap.egob;
+    if(typeof window.dbPut==='function')await window.dbPut(clone(snap));
+    if(typeof window.cargarFormulario==='function')await window.cargarFormulario(snap.egob);
+    else{state=Object.assign(defaultState(),snap);if(typeof window.applyStateToUI==='function')window.applyStateToUI()}
+    currentCloudId=row.id;currentCloudKey=`${base}|${projectValue(snap).toLowerCase()}|${row.variante}`;
+    setChip(row.estado==='REGISTRADO'?'SUPABASE · REGISTRADO ✓':'SUPABASE ✓','saved');
+    try{if(typeof window.msg==='function')window.msg('Informe cargado desde Supabase: eGOB '+base,true)}catch(_e){}
+    setTimeout(()=>{loadingCloud=false},900);
+  }catch(e){loadingCloud=false;setChip('SUPABASE · ERROR','error');alert('No se pudo abrir el Informe desde Supabase.\n\n'+(e.message||e))}
+}
+function cloudKeyFromRow(r){return `${digits(r.egob)}|${clean(r.tipo_proyecto).toLowerCase()}|${upper(r.variante)}`}
+async function localPending(){
+  if(typeof window.dbAll!=='function')return [];
+  const all=await window.dbAll();const remote=new Set(cloudRows.map(cloudKeyFromRow));
+  return (all||[]).filter(x=>{const p=payloadFromSnapshot(x);if(!p)return false;return !remote.has(`${p.egob}|${clean(p.tipo_proyecto).toLowerCase()}|${upper(p.variante)}`)})
+}
+async function refreshMigrationButton(){
+  const btn=document.getElementById('techCloudMigrateV8436');if(!btn)return;
+  try{const pendingLocal=await localPending();btn.textContent=pendingLocal.length?`MIGRAR LOCALES (${pendingLocal.length})`:'LOCALES RESPALDADOS';btn.disabled=pendingLocal.length===0}catch(_e){btn.textContent='MIGRAR LOCALES';btn.disabled=false}
+}
+async function migrateLocal(){
+  try{
+    if(!profile?.id){const ok=await restoreSession();if(!ok)throw new Error('Debe iniciar sesión con su usuario PHDU.')}
+    const arr=await localPending();if(!arr.length){await refreshMigrationButton();return alert('No existen Informes locales pendientes de migrar en este navegador.')}
+    if(!confirm(`Se encontraron ${arr.length} Informe(s) locales pendientes.\n\nSe copiarán a Supabase SIN eliminarlos del navegador. ¿Continuar?`))return;
+    const btn=document.getElementById('techCloudMigrateV8436');if(btn)btn.disabled=true;
+    let ok=0;const errors=[];
+    for(const item of arr){
+      try{const p=payloadFromSnapshot(item);if(!p)continue;await savePayload(p,{silent:true});ok++}
+      catch(e){errors.push(`${localKeyOf(item)||item.egob}: ${e.message||e}`)}
+    }
+    await refreshCloudRows(false);
+    if(errors.length)alert(`Migrados: ${ok}.\n\nNo se pudieron migrar ${errors.length}:\n- ${errors.join('\n- ')}`);else alert(`Listo. ${ok} Informe(s) fueron respaldados en Supabase. Los originales locales se conservaron como respaldo.`)
+  }catch(e){alert('No se pudo migrar los Informes locales.\n\n'+(e.message||e))}
+}
+function mount(){
+  const title=document.querySelector('.side-actions-title');
+  if(title&&!document.getElementById('techCloudChipV8436')){const chip=document.createElement('span');chip.id='techCloudChipV8436';chip.className='tech-cloud-chip-v8436';chip.textContent='LOCAL';title.appendChild(chip)}
+  const card=document.querySelector('.search-card');
+  if(card&&!document.getElementById('techCloudPanelV8436')){
+    const localList=document.getElementById('guardadosListaSide');
+    const panel=document.createElement('div');panel.id='techCloudPanelV8436';panel.className='tech-cloud-panel-v8436';
+    panel.innerHTML=`<div class="tech-cloud-panel-head-v8436"><strong>Supabase · Informes compartidos</strong><button type="button" id="techCloudMigrateV8436" class="secondary tech-cloud-migrate-v8436" onclick="AllpaInformesCloudV8436.migrateLocal()">MIGRAR LOCALES</button></div><div class="mini">Los Informes se respaldan automáticamente en Supabase. El navegador se conserva como respaldo local.</div><div id="techCloudListV8436" class="tech-cloud-list-v8436"><div class="mini">Consultando Supabase…</div></div><div class="tech-cloud-local-label-v8436">Respaldo local de este equipo</div>`;
+    if(localList)card.insertBefore(panel,localList);else card.appendChild(panel);
+  }
+  const sideSearch=document.getElementById('buscarEgobSide');if(sideSearch&&!sideSearch.dataset.cloud8436){sideSearch.dataset.cloud8436='1';sideSearch.addEventListener('input',()=>renderCloudRows())}
+}
+function installWrappers(){
+  const save=window.guardarFormulario;
+  if(typeof save==='function'&&save!==installedSaveBase&&!save.__cloud8436){
+    const wrapped=async function(){const result=await save.apply(this,arguments);if(result!==false)await saveCurrent({silent:true});return result};
+    wrapped.__cloud8436=true;wrapped.__base=save;installedSaveBase=wrapped;window.guardarFormulario=wrapped;try{guardarFormulario=wrapped}catch(_e){}
+  }
+  const create=window.nuevoFormulario;
+  if(typeof create==='function'&&create!==installedNewBase&&!create.__cloud8436){
+    const wrappedNew=function(){const r=create.apply(this,arguments);currentCloudId='';currentCloudKey='';setChip(profile?.id?'SUPABASE LISTO':'LOCAL',profile?.id?'saved':'');return r};
+    wrappedNew.__cloud8436=true;wrappedNew.__base=create;installedNewBase=wrappedNew;window.nuevoFormulario=wrappedNew;try{nuevoFormulario=wrappedNew}catch(_e){}
+  }
+}
+async function boot(){
+  mount();installWrappers();await restoreSession();await refreshCloudRows(false);refreshMigrationButton();
+  document.addEventListener('input',()=>schedule(),true);
+  document.addEventListener('change',()=>schedule(),true);
+  document.addEventListener('click',()=>setTimeout(()=>schedule(1300),250),true);
+  setInterval(()=>{mount();installWrappers()},3000);
+}
+window.AllpaInformesCloudV8436=Object.freeze({VERSION,save:()=>saveCurrent({silent:false}),refresh:()=>refreshCloudRows(true),open:openCloud,migrateLocal,payload:()=>payloadFromSnapshot(state),rows:()=>clone(cloudRows)});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,250));else setTimeout(boot,250);
+})();
+</script>
+
 </body>
 </html>
