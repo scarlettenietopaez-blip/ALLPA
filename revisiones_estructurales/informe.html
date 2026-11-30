@@ -7,7 +7,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ALLPA · Informe Estructural</title>
 <link rel="icon" type="image/png" href="../assets/logo-allpa-20264.png?v=2">
-<!-- ALLPA Revisiones Estructurales V7.9.63 · Integración eGOB para Aprobatorio y Desistimiento 2026-11-25 -->
+<!-- ALLPA Revisiones Estructurales V7.9.65 · Integración eGOB para Aprobatorio y Desistimiento 2026-11-25 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--azul:#06375d;--azul2:#075681;--rojo:#b91d35;--ink:#17344d;--muted:#62788b;--line:#c8d8e4;--bg:#f1f6f9;--ok:#0d7a46;--warn:#8a5a00}
@@ -56,7 +56,7 @@ main{padding:0!important;margin:0!important;max-width:none!important;width:210mm
 body{background:var(--arch-gris)!important;font-family:'Segoe UI',Arial,sans-serif!important;color:#243142!important}
 button{border:0;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;background:var(--arch-azul);color:#fff;text-transform:uppercase}button.secondary{background:#e8eef5;color:var(--arch-azul)}button.success{background:#186044;color:#fff}button.danger{background:var(--arch-rojo);color:#fff}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.mini{font-size:11px;color:#667085}.side-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 14px;padding:10px;background:#f8fafc;border:1px solid var(--arch-line);border-radius:12px}.side-actions-title{grid-column:1/-1;font-size:10px;font-weight:900;color:var(--arch-azul);text-transform:uppercase}.side-actions button{font-size:9px;padding:7px 8px}.manual-panel{border:1px dashed #9fb2c7;background:#f8fbff;border-radius:12px;padding:12px;margin:10px 0}.manual-panel.collapsed{display:none}.struct-catalog table,.obs-table{border-collapse:collapse;width:100%;font-size:11px;background:#fff}.struct-catalog th,.struct-catalog td,.obs-table th,.obs-table td{border:1px solid #d8e1e9;padding:8px;vertical-align:top}.struct-catalog th,.obs-table th{background:#e7f0f6;color:#17324d;text-align:left;font-weight:900;text-transform:uppercase}.struct-catalog tbody tr:hover{background:#f8fbfd}
 .struct-topbar{height:68px;background:linear-gradient(90deg,#082f53,#42192d);display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 18px;color:#fff;position:sticky;top:0;z-index:50;box-shadow:0 8px 22px rgba(17,37,61,.16)}
-.struct-top-left{display:flex;align-items:center;gap:16px}.struct-home{width:42px;height:42px;border:1px solid #ffffff55;border-radius:12px;display:grid;place-items:center;color:#fff;background:#ffffff16;text-decoration:none}.struct-home svg{width:22px;height:22px}.struct-project-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff55;border-radius:999px;padding:10px 16px;font-size:12px;font-weight:900;letter-spacing:.2px}.struct-project-pill span{width:6px;height:6px;border-radius:50%;background:#dd2947}.struct-top-right{display:flex;align-items:center;gap:10px}.struct-allpa{font-size:17px;font-weight:900;letter-spacing:.5px}.head-icon-btn{width:42px;height:42px;border:1px solid #ffffff55!important;border-radius:12px!important;display:grid;place-items:center;background:#ffffff18!important;color:#fff!important;padding:0!important}.head-icon-btn svg{width:18px;height:18px}.head-register-btn{border-radius:10px!important;padding:10px 16px!important;background:#11875a!important;color:#fff!important;font-size:11px!important;box-shadow:0 6px 14px rgba(0,0,0,.18)}.head-register-btn.is-hidden{display:none!important}
+.struct-top-left{display:flex;align-items:center;gap:16px}.struct-home{width:42px;height:42px;border:1px solid #ffffff55;border-radius:12px;display:grid;place-items:center;color:#fff;background:#ffffff16;text-decoration:none}.struct-home svg{width:22px;height:22px}.struct-project-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff55;border-radius:999px;padding:10px 16px;font-size:12px;font-weight:900;letter-spacing:.2px}.struct-project-pill span{width:6px;height:6px;border-radius:50%;background:#dd2947}.struct-top-right{display:flex;align-items:center;gap:10px}.struct-allpa{font-size:17px;font-weight:900;letter-spacing:.5px}.cloud-save-chip{display:inline-flex;align-items:center;min-height:28px;padding:0 9px;border-radius:999px;border:1px solid #ffffff55;background:#ffffff15;color:#fff;font-size:8px;font-weight:900;letter-spacing:.25px;white-space:nowrap}.cloud-save-chip.saving{background:#9a6b00}.cloud-save-chip.saved{background:#11764f}.cloud-save-chip.error{background:#9c2530}.cloud-save-chip.local{background:#ffffff15}.head-icon-btn{width:42px;height:42px;border:1px solid #ffffff55!important;border-radius:12px!important;display:grid;place-items:center;background:#ffffff18!important;color:#fff!important;padding:0!important}.head-icon-btn svg{width:18px;height:18px}.head-register-btn{border-radius:10px!important;padding:10px 16px!important;background:#11875a!important;color:#fff!important;font-size:11px!important;box-shadow:0 6px 14px rgba(0,0,0,.18)}.head-register-btn.is-hidden{display:none!important}
 .struct-main{max-width:1600px;margin:0 auto;padding:14px 10px 24px}.struct-layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start}.struct-sidebar{position:sticky;top:82px}.struct-workspace{min-width:0}.struct-ident-card{padding:10px!important}.struct-side-head{display:grid;grid-template-columns:40px 1fr 40px;gap:8px;align-items:center;border:1px solid #d4dfe9;border-radius:14px;padding:7px;margin-bottom:10px;background:#fff}.struct-side-head>div{text-align:center;color:#092f53;font-size:10px}.struct-arrow{width:38px;height:38px;border:1px solid #0b5c8c!important;border-radius:11px!important;background:#fff!important;color:#082f53!important;font-size:25px!important;line-height:1!important;padding:0!important}.struct-step-dots{display:flex;justify-content:center;gap:5px;margin-top:5px}.struct-step-dots i{width:8px;height:6px;border-radius:999px;background:#cbd7e2}.struct-step-dots i:first-child{width:20px;background:#c51f3b}.struct-ident-card .field{margin:0 5px 10px}.struct-ident-card .field label{font-size:10px;color:#1b3b58}.struct-ident-card .field input,.struct-ident-card .field select{height:42px;border-radius:12px;font-size:12px}.mixed-controls{margin:4px 5px 12px;border:1px solid #d3e0e9;border-radius:10px;background:#f8fbfd;padding:9px;display:grid;gap:7px}.mixed-controls label{display:flex;align-items:center;gap:7px;margin:0;font-size:10px;text-transform:none}.mixed-controls input{width:16px;height:16px}.struct-side-actions{margin:8px 5px 2px!important}.statusbar{padding:8px 6px;font-size:10px;color:#657789;min-height:26px}.tabs{position:sticky;top:68px;z-index:35;background:#eef4f8;border:1px solid #d2dee8;border-radius:14px;padding:8px!important;margin:0 0 14px!important;box-shadow:0 6px 16px rgba(17,37,61,.08)}.tab-btn{border:0!important;border-radius:999px!important;padding:11px 15px!important;background:#5d83a0!important;color:#fff!important;font-size:11px!important;font-weight:900!important;box-shadow:none!important}.tab-btn.active{background:#0a355b!important;box-shadow:inset 0 -4px 0 #d21f3c!important}.tab-btn.hidden{display:none!important}
 .card{border:1px solid #d4dee8!important;border-radius:15px!important;box-shadow:0 8px 22px rgba(17,37,61,.08)!important}.struct-tab-title{font-size:16px!important;margin:0 0 12px;color:#17324d;text-transform:uppercase}.struct-info-form{display:grid;gap:14px}.arch-info-section{border:1px solid #afc4d7;border-radius:14px;background:#f8fbfd;padding:12px}.arch-info-title{border-left:5px solid #c51f3b;background:#edf4f8;border-radius:0 12px 12px 0;padding:9px 11px;margin:0 0 12px;font-size:12px;font-weight:900;color:#17324d;text-transform:uppercase}.arch-info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.arch-info-grid .field{margin:0}.arch-info-grid .field label{font-size:10px;color:#213f5a}.arch-info-grid .field input{height:40px;border-radius:10px}.arch-owner-table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:12px;margin-top:8px}.arch-owner-table th,.arch-owner-table td{border:1px solid #d0dce7;padding:7px;background:#fff}.arch-owner-table th{background:#e8f1f6;color:#17324d;font-size:10px;text-transform:uppercase}.arch-owner-table input{height:38px;border-radius:9px}.arch-apod-box{margin-top:10px;padding-top:10px;border-top:1px dashed #c4d3df}.catalog-context{border:1px solid #d4e0e9;background:#f7fbfd;border-radius:11px;padding:9px 11px;margin-bottom:10px;font-size:11px;color:#38536b}.catalog-context .checklist-badge{margin:0 6px 0 0}.catalog-count{padding:7px 0}.struct-catalog{max-height:420px;overflow:auto;border:1px solid #d8e1e9;border-radius:12px;background:#fff}.struct-catalog table{table-layout:fixed}.struct-catalog th:nth-child(1){width:34%}.struct-catalog th:nth-child(2){width:auto}.struct-catalog th:nth-child(3){width:190px;text-align:center}.struct-catalog .catalog-req{font-size:12px;font-weight:700;color:#17324d;line-height:1.35}.struct-catalog .catalog-group{font-size:10px;color:#687b8c;line-height:1.4}.struct-catalog .favorite-row{background:#fffdf4}.fav-badge{display:inline-block;background:#ffd43b;color:#15324b;border-radius:999px;padding:3px 7px;font-size:9px;font-weight:900;margin-bottom:5px}.catalog-actions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.catalog-actions button{font-size:9px;padding:7px 9px;border-radius:8px}.fav-star{background:#0a5a89!important;color:#ffce20!important;font-size:16px!important;line-height:1!important;padding:6px 10px!important}.struct-obs-actions{margin:10px 0}.struct-manual-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.obs-selected-note{font-size:10px;color:#657789;margin-bottom:8px}.obs-table-wrap{max-height:420px;overflow-y:auto;overflow-x:hidden;border:1px solid #d8e1e9;border-radius:12px;background:#fff}.obs-table{table-layout:fixed;width:100%;min-width:0!important}.obs-table th,.obs-table td{min-width:0;overflow-wrap:anywhere;word-break:normal}.obs-table th:nth-child(1),.obs-table td:nth-child(1){width:5%;text-align:center}.obs-table th:nth-child(2),.obs-table td:nth-child(2){width:30%}.obs-table th:nth-child(3),.obs-table td:nth-child(3){width:29%}.obs-table th:nth-child(4),.obs-table td:nth-child(4){width:24%}.obs-table th:nth-child(5),.obs-table td:nth-child(5){width:12%}.obs-table textarea{width:100%;max-width:100%;min-height:88px;border:1px solid #c7d5e1;border-radius:8px;padding:7px;font-size:10px;resize:vertical;box-sizing:border-box}.obs-img-tools{display:grid;gap:5px;min-width:0}.obs-img-tools input[type="file"]{display:block;width:100%;max-width:100%;min-width:0;font-size:8px;padding:3px;box-sizing:border-box;white-space:normal}.obs-paste-zone{width:100%;min-width:0;min-height:38px;border:1px dashed #95abc0;border-radius:8px;padding:6px;background:#f8fbff;font-size:8px;color:#5d7184;overflow-wrap:anywhere}.obs-img-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0}.obs-img-thumb{min-width:0;border:1px solid #d6e0e8;border-radius:7px;padding:4px;background:#fff}.obs-img-thumb img{width:100%;height:72px;object-fit:contain}.obs-img-thumb button{margin-top:4px;width:100%;padding:4px 3px;font-size:7px;background:#fff;color:#a71930;border:1px solid #d4dfe8}.obs-action-stack{display:grid;gap:5px;min-width:0}.obs-action-stack button{width:100%;min-width:0;font-size:7px;padding:6px 3px;white-space:normal;line-height:1.15}.tab-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid #d8e1e9}.tab-actions button{min-width:140px;padding:11px 16px;border-radius:12px;font-size:11px}.tab-actions .secondary{background:#0b5c87;color:#fff}.tab-actions .success{background:#11875a;color:#fff}.tab-actions.notif-actions{justify-content:flex-start}.view-toolbar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 12px}.view-mini-btn{min-width:72px;border:1px solid #0b5c87!important;border-radius:12px!important;background:#fff!important;color:#0b5c87!important;padding:8px 13px!important;font-size:10px!important;display:inline-flex;align-items:center;justify-content:center;gap:7px}.view-mini-btn.primary{background:#0b5c87!important;color:#fff!important}.view-mini-btn .icon{font-size:14px;line-height:1}.noti-grid{display:grid;grid-template-columns:1fr;gap:16px}.noti-card{border:1px solid #cbd8e6;border-radius:14px;background:#f8fbff;padding:14px}.noti-title{border-left:4px solid #a71930;padding:9px 12px;margin:0 0 12px;background:#eef4fa;color:#17324d;font-weight:900;text-transform:uppercase}.noti-toolbar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:8px 0}.noti-preview,.siento-preview{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;white-space:pre-wrap;line-height:1.5;color:#172b3f}.noti-preview{min-height:150px}.noti-subject{font-weight:900;margin-bottom:10px;color:#0b2b4c}.siento-preview{border-style:dashed;margin:10px 0}.noti-note{font-size:11px;color:#667085;margin-top:6px}.extra-email-list{display:grid;gap:7px;margin:8px 0}.extra-email-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}.selected-pdfs{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.selected-pdfs li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border:1px solid #d6e1ec;border-radius:8px;background:#fff;font-size:10px}.selected-pdfs button{padding:5px 8px;font-size:9px;background:#c51f3b}.notif-primary{background:#087443!important}.notif-pdf{background:#0b4e78!important}
 @media(max-width:1050px){.struct-layout{grid-template-columns:300px minmax(0,1fr)}.arch-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -439,12 +439,12 @@ button{border:0;border-radius:10px;padding:9px 12px;font-weight:800;cursor:point
 <body>
 <header class="struct-topbar no-print">
   <div class="struct-top-left">
-    <a class="struct-home" id="structHomeLink" href="index.html?v=7.9.60" title="Volver a Revisiones Estructurales" aria-label="Volver a Revisiones Estructurales">
+    <a class="struct-home" id="structHomeLink" href="index.html?v=7.9.65" title="Volver a Revisiones Estructurales" aria-label="Volver a Revisiones Estructurales">
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8v9.2a1 1 0 0 1-1 1h-5.3v-6.2H9.3V21H4a1 1 0 0 1-1-1z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
     </a>
     <div class="struct-project-pill"><span></span> OBRA MAYOR DEFINITIVO</div>
   </div>
-  <div class="struct-top-right"><div class="struct-allpa">ALLPA</div><button type="button" id="saveDraftStruct" class="head-icon-btn" onclick="guardarBorradorStruct()" title="Guardar en Supabase" aria-label="Guardar en Supabase"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4h11l3 3v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 4v6h8V4" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 20v-6h8v6" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button type="button" id="registrarInformeStruct" class="head-register-btn is-hidden" onclick="finalizeReport()">REGISTRAR INFORME</button></div>
+  <div class="struct-top-right"><div class="struct-allpa">ALLPA</div><span id="cloudSaveStruct" class="cloud-save-chip local">LOCAL</span><button type="button" id="saveDraftStruct" class="head-icon-btn" onclick="guardarBorradorStruct()" title="Guardar en Supabase" aria-label="Guardar en Supabase"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4h11l3 3v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 4v6h8V4" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 20v-6h8v6" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button type="button" id="registrarInformeStruct" class="head-register-btn is-hidden" onclick="finalizeReport()">REGISTRAR INFORME</button></div>
 </header>
 <main class="struct-main">
   <div class="struct-layout">
@@ -537,10 +537,13 @@ const $=id=>document.getElementById(id);const h=v=>String(v??'').replace(/[&<>"'
 const clean=v=>String(v??'').trim();const upper=v=>clean(v).toUpperCase();const today=()=>new Date().toISOString().slice(0,10);const fmt=v=>{if(!v)return'';const p=String(v).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:v};
 let profile=null,request=null,catalogs={menor:[],mayor:[]},manualMode=false,previousObservationState=null,sharedReport=null;
 const CATALOG_VERSION='7.9.37';
-const ALLPA_STRUCT_VERSION='7.9.60';
+const ALLPA_STRUCT_VERSION='7.9.65';
 let freshNewStruct=false,structDirty=false,structAllowLeave=false,structInitializing=true;
 const structNewSessionId=(crypto?.randomUUID?.()||String(Date.now()));
 let structLastDraftKey='';
+const STRUCT_CLOUD_AUTOSAVE_MS=1800;
+let structCloudSaveTimer=null,structCloudSaveBusy=false,structCloudSavePending=false,structCloudConflictWarned=false;
+let structChangeSeq=0,structCloudSavedSeq=0;
 function emptyStructState(dateValue=today()){return{tipo:'',tipoEstructura:'',fecha:dateValue,catalogVersion:CATALOG_VERSION,info:{},requisitos:{MENOR:{},MAYOR:{}},defaultsAplicados:{MENOR:false,MAYOR:false},controles:{sismo:'',otrosElementos:false,losas:[],escalerasMemoria:false,escalerasPlanos:false,mixtaColumnasAcero:false,mixtaVigasAcero:false},obsSeleccionadas:[],obsNota:'',obsConclusiones:'',notificacion:{correo:'',correoAuto:'',correoManual:false,correosAdicionales:[],fechaHoraNotificacion:'',respaldoNombres:[]},recColumnas:false,anexos:[],des:{motivo:'',nota:'',conclusiones:''}}}
 let state=emptyStructState(today());
 function setStatus(t,kind=''){const el=$('status');el.textContent=t;el.style.color=kind==='error'?'#9c2530':kind==='ok'?'#087947':''}
@@ -554,14 +557,15 @@ function draftKeyStruct(){
  if(request?.id&&request.id!=='MANUAL')return `allpa-struct-solicitud-${request.id}-${tipo||'SIN_TIPO'}`;
  return `allpa-struct-new-${structNewSessionId}`;
 }
-function markDirtyStruct(){if(!structInitializing&&sharedReport?.estado!=='FINALIZADO')structDirty=true}
+function setCloudSaveStatusStruct(text,kind='local'){const el=$('cloudSaveStruct');if(!el)return;el.textContent=text;el.className='cloud-save-chip '+kind}
+function markDirtyStruct(){if(!structInitializing&&sharedReport?.estado!=='FINALIZADO'){structDirty=true;structChangeSeq++}}
 function saveLocal(mark=true){
  try{
   const key=draftKeyStruct();
   if(structLastDraftKey&&structLastDraftKey!==key&&structLastDraftKey.startsWith('allpa-struct-new-'))localStorage.removeItem(structLastDraftKey);
   localStorage.setItem(key,JSON.stringify(state));structLastDraftKey=key;
  }catch(e){}
- if(mark)markDirtyStruct();
+ if(mark){markDirtyStruct();scheduleCloudSaveStruct()}
 }
 function restoreLocal(){
  try{
@@ -572,6 +576,30 @@ function restoreLocal(){
   if(x&&typeof x==='object')state={...state,...x,info:{...state.info,...(x.info||{})},requisitos:{MENOR:{...(state.requisitos?.MENOR||{}),...(x.requisitos?.MENOR||{})},MAYOR:{...(state.requisitos?.MAYOR||{}),...(x.requisitos?.MAYOR||{})}},defaultsAplicados:{MENOR:!!x.defaultsAplicados?.MENOR,MAYOR:!!x.defaultsAplicados?.MAYOR},controles:{...state.controles,...(x.controles||{}),losas:Array.isArray(x.controles?.losas)?x.controles.losas:[]},anexos:Array.isArray(x.anexos)?x.anexos:[],des:{...state.des,...(x.des||{})}};
  }catch(e){}
 }
+function canAutoSaveStruct(){return !structInitializing&&sharedReport?.estado!=='FINALIZADO'&&!!profile?.id&&!!clean(state?.info?.egob)&&['OBSERVACIONES','APROBATORIO','DESISTIMIENTO'].includes(upper(state?.tipo||''))}
+function scheduleCloudSaveStruct(delay=STRUCT_CLOUD_AUTOSAVE_MS){
+ if(!canAutoSaveStruct())return;
+ clearTimeout(structCloudSaveTimer);structCloudSaveTimer=setTimeout(()=>autoSaveStruct(),delay);
+}
+async function autoSaveStruct(){
+ if(!canAutoSaveStruct())return;
+ if(structCloudSaveBusy){structCloudSavePending=true;return}
+ structCloudSaveBusy=true;structCloudSavePending=false;const seq=structChangeSeq;setCloudSaveStatusStruct('GUARDANDO…','saving');
+ try{
+  if(!sharedReport?.id){
+   const existing=await existingDraftByKeyStruct();
+   if(existing){
+    setCloudSaveStatusStruct('ABRIR BORRADOR','error');
+    if(!structCloudConflictWarned){structCloudConflictWarned=true;setStatus(`Ya existe en Supabase un borrador ${upper(state.tipo)} para el eGOB ${clean(state.info.egob)}. Ábralo desde la bandeja para evitar duplicados.`,'error')}
+    return;
+   }
+  }
+  const row=await persistSharedStruct('BORRADOR','',{skipGuard:true});
+  if(row?.id){structCloudSavedSeq=Math.max(structCloudSavedSeq,seq);if(structCloudSavedSeq>=structChangeSeq)structDirty=false;setCloudSaveStatusStruct('SUPABASE ✓','saved')}
+ }catch(e){console.warn('Autoguardado Supabase',e);saveLocal(false);setCloudSaveStatusStruct('LOCAL · ERROR','error')}
+ finally{structCloudSaveBusy=false;if(structCloudSavePending||structCloudSavedSeq<structChangeSeq){structCloudSavePending=false;scheduleCloudSaveStruct(700)}}
+}
+
 function ownerText(){return clean(state.info.propietarios)}function ciText(){return clean(state.info.documentos)}
 function addBusinessDays(dateStr,days=10){const d=dateStr?new Date(dateStr+'T12:00:00'):new Date();let left=Number(days)||0;while(left>0){d.setDate(d.getDate()+1);const wd=d.getDay();if(wd!==0&&wd!==6)left--;}return d.toISOString().slice(0,10)}
 function pisosInforme(){const raw=clean(state.info.pisos);if(!raw)return'';if(/piso/i.test(raw))return raw;const n=Number(String(raw).replace(',','.'));return Number.isFinite(n)?`${raw} ${n===1?'piso':'pisos'}`:raw}
@@ -1243,10 +1271,10 @@ async function guardDraftKeyStruct(){
  }
  throw new Error(`Ya existe un borrador para el eGOB ${clean(state.info.egob)} y el tipo ${upper(state.tipo)}. Ábralo desde la bandeja o cambie el eGOB/tipo antes de guardar.`);
 }
-async function persistSharedStruct(estado='BORRADOR',informeRegistradoId=''){
+async function persistSharedStruct(estado='BORRADOR',informeRegistradoId='',opts={}){
  if(sharedReport?.estado==='FINALIZADO'&&estado!=='FINALIZADO')throw new Error('El Informe ya está FINALIZADO y se abre en modo de consulta.');
  if(!clean(state.info.egob)||!upper(state.tipo))throw new Error('Para guardar el borrador debe completar el eGOB y el Tipo de Informe.');
- if(!await guardDraftKeyStruct())return{navigating:true};
+ if(!opts.skipGuard&&!await guardDraftKeyStruct())return{navigating:true};
  saveLocal(false);
  if(estado==='FINALIZADO'&&manualMode)await ensureManualRequestStruct();
  const payload={
@@ -1342,7 +1370,7 @@ async function finalizeReport(){
  if(sharedReport?.estado==='FINALIZADO')return alert('Este Informe ya está FINALIZADO y se encuentra en modo de consulta.');
  if(!confirm('¿Registrar este Informe Estructural como FINALIZADO?'))return;
  try{
-  setStatus('Guardando respaldo compartido en Supabase...');
+  setStatus('Guardando respaldo compartido en Supabase...');setCloudSaveStatusStruct('GUARDANDO…','saving');
   const draftRow=await persistSharedStruct('BORRADOR');
   if(draftRow?.navigating)return;
   await ensureManualRequestStruct();
@@ -1359,7 +1387,7 @@ async function finalizeReport(){
  const row=Array.isArray(data)?data[0]:data;
  const registeredId=row?.informe_id||row?.id||row?.informe_estructural_id||'';
  try{await persistSharedStruct('FINALIZADO',registeredId)}catch(syncErr){console.warn('Informe registrado; no se pudo actualizar el índice compartido',syncErr)}
- setStatus(`Informe registrado y compartido. Estado estructural: ${row?.estado_revision||''}`,'ok');
+ setCloudSaveStatusStruct('FINALIZADO ✓','saved');setStatus(`Informe registrado y compartido. Estado estructural: ${row?.estado_revision||''}`,'ok');
  structDirty=false;structAllowLeave=true;
  $('estadoTop').value=row?.estado_revision||$('estadoTop').value;
  try{localStorage.removeItem('allpa-struct-manual');localStorage.removeItem('allpa-struct-'+request.id)}catch(_){ }
@@ -1432,14 +1460,14 @@ window.guardarBorradorStruct=async function(){
  if(sharedReport?.estado==='FINALIZADO'){setStatus('El Informe está FINALIZADO y se encuentra en modo de consulta.','ok');return false}
  const btn=$('saveDraftStruct');if(btn)btn.disabled=true;
  try{
-  setStatus('Guardando Informe en Supabase...');
+  setStatus('Guardando Informe en Supabase...');setCloudSaveStatusStruct('GUARDANDO…','saving');
   const row=await persistSharedStruct('BORRADOR');
   if(row?.navigating)return false;
   structDirty=false;
-  setStatus(`Informe guardado en Supabase por eGOB ${clean(state.info.egob)} + ${upper(state.tipo)} y disponible para todos los Ingenieros Civiles.`,'ok');
+  setCloudSaveStatusStruct('SUPABASE ✓','saved');setStatus(`Informe guardado en Supabase por eGOB ${clean(state.info.egob)} + ${upper(state.tipo)} y disponible para todos los Ingenieros Civiles.`,'ok');
   return true;
  }catch(e){
-  saveLocal();setStatus('No se pudo guardar en Supabase: '+(e.message||e),'error');alert('No se pudo guardar el Informe en Supabase.\n\n'+(e.message||e));return false;
+  saveLocal(false);setCloudSaveStatusStruct('LOCAL · ERROR','error');setStatus('No se pudo guardar en Supabase: '+(e.message||e),'error');alert('No se pudo guardar el Informe en Supabase.\n\n'+(e.message||e));return false;
  }finally{if(btn&&sharedReport?.estado!=='FINALIZADO')btn.disabled=false}
 }
 function tabsStruct(){if(state.tipo==='OBSERVACIONES')return['tab-info','tab-obs','tab-vista','tab-notif'];if(state.tipo==='APROBATORIO')return['tab-info','tab-apr','tab-vista'];if(state.tipo==='DESISTIMIENTO')return['tab-info','tab-des','tab-vista'];return['tab-info','tab-vista']}
@@ -1531,8 +1559,9 @@ async function init(){
   $('obsNota').value=state.obsNota||'';state.des.motivo=normalizeDesMotivoStruct(state.des.motivo||'');$('desMotivo').value=state.des.motivo||'';$('desNota').value=state.des.nota||'';$('desConclusiones').value=state.des.conclusiones||'';updateTabs();renderDesObservationInfo();
   if(sharedReport){setStatus(`Informe ${sharedReport.estado==='FINALIZADO'?'FINALIZADO':'guardado'} cargado desde Supabase · Elaborado por ${sharedReport.ingeniero_nombre||'Ingeniería Civil'} · V${ALLPA_STRUCT_VERSION}`,'ok')}else{setStatus((manualMode?'Nuevo informe estructural listo para completar.':'Solicitud cargada correctamente.')+' · V'+ALLPA_STRUCT_VERSION,'ok')}
   loadProfessionalEmailsStruct().then(()=>{const n=ensureNotificationStruct(),found=lookupProjectEmailStruct();if(found&&!n.correo){n.correo=found;n.correoAuto=found;n.correoManual=false;saveLocal();renderNotificationStruct()}}).catch(()=>{});
-  if(sharedReport?.estado==='FINALIZADO')setTimeout(applyReadOnlySharedStruct,0);
+  if(sharedReport?.estado==='FINALIZADO'){setCloudSaveStatusStruct('FINALIZADO ✓','saved');setTimeout(applyReadOnlySharedStruct,0)}else if(sharedReport?.id){setCloudSaveStatusStruct('SUPABASE ✓','saved')}else{setCloudSaveStatusStruct('LOCAL','local')}
   structDirty=false;structInitializing=false;
+  if(clean(state.info.egob)&&['OBSERVACIONES','APROBATORIO','DESISTIMIENTO'].includes(upper(state.tipo||'')))scheduleCloudSaveStruct(900);
  }catch(e){structInitializing=false;setStatus(e.message||String(e),'error');console.error(e)}
 }
 
