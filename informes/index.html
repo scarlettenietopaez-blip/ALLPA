@@ -41197,6 +41197,18 @@ async function updateRegisteredInforme(){
   );
   if(!ok) return;
 
+  /* V8.4.45: antes de actualizar el registro numerado, sincroniza el snapshot
+     compartido y la fuente oficial que consume Resoluciones. */
+  const cloudSync=window.AllpaInformesCloudV8442;
+  if(cloudSync?.syncForAction){
+    setStatus('Sincronizando los cambios actuales con Supabase…','info');
+    const synced=await cloudSync.syncForAction('ACTUALIZAR_NUMERO');
+    if(!synced){
+      setStatus('No se pudieron sincronizar los cambios actuales. No se modificó la numeración.','error');
+      return;
+    }
+  }
+
   busy=true;updateFinalizeUi();
   setStatus('Actualizando el Informe '+official+' sin modificar su numeración…','info');
   try{
@@ -41223,12 +41235,22 @@ async function updateRegisteredInforme(){
       if(typeof renderSavedList==='function') await renderSavedList();
     }catch(err){console.warn('ALLPA PHDU: no se pudo guardar localmente la actualización.',err);}
 
+    /* V8.4.45: segundo pase para persistir el UUID/número oficial recuperado y
+       dejar el respaldo compartido exactamente alineado con el informe numerado. */
+    let cloudPostOk=true;
+    try{
+      if(cloudSync?.syncForAction) cloudPostOk=!!(await cloudSync.syncForAction('ACTUALIZAR_NUMERO_POST'));
+    }catch(err){cloudPostOk=false;console.warn('ALLPA PHDU: actualización oficial correcta, pero falló la sincronización posterior.',err);}
+
     try{window.renderAsuntoVistaV119Z?.();}catch(_e){}
     try{window.renderDesistimientoSubjectVistaV13?.();}catch(_e){}
     try{window.refreshAsuntoPreviewV119Y?.();}catch(_e){}
     updateFinalizeUi();
 
-    setStatus('Informe '+officialFormatted()+' actualizado correctamente. Se mantuvo el mismo número y no se consumió una nueva numeración.','ok');
+    setStatus(cloudPostOk
+      ? 'Informe '+officialFormatted()+' actualizado y sincronizado correctamente. Se mantuvo el mismo número y no se consumió una nueva numeración.'
+      : 'Informe '+officialFormatted()+' actualizado. Se mantuvo el número, pero no se pudo confirmar la sincronización posterior del respaldo compartido.',
+      cloudPostOk?'ok':'error');
     try{
       if(typeof window.msg==='function') window.msg('Informe '+officialFormatted()+' actualizado sin cambiar su número.',true);
       else if(typeof msg==='function') msg('Informe '+officialFormatted()+' actualizado sin cambiar su número.',true);
@@ -41563,6 +41585,19 @@ html body header.no-print #headerReportActionsV131 #headerNumberControlV71:disab
         const text='El perfil '+String(profile.rol||'—')+' no está autorizado para numerar Informes Técnicos.';
         if(typeof msg==='function') msg(text); else alert(text);
         return;
+      }
+
+      /* V8.4.45: Nro. también consolida los cambios actuales en Supabase antes
+         de validar/recuperar/asignar numeración. Para informes ya registrados,
+         el SQL V8.4.44 sincroniza además la fuente oficial de Resoluciones. */
+      const cloudSync=window.AllpaInformesCloudV8442;
+      if(cloudSync?.syncForAction){
+        const synced=await cloudSync.syncForAction('NRO');
+        if(!synced){
+          const text='No se pudieron sincronizar los cambios actuales antes de abrir el control Nro. Revise la conexión con Supabase e intente nuevamente.';
+          if(typeof msg==='function') msg(text); else alert(text);
+          return;
+        }
       }
 
       /* Abrir primero para garantizar que los controles de numeración estén montados. */
@@ -46915,7 +46950,7 @@ window.buildEgobBodyV8432=function(){
 <script id="allpa-informes-cloud-v8436">
 (function(){
 'use strict';
-const VERSION='8.4.43';
+const VERSION='8.4.45';
 const SB_URL='https://lfinvpmobnczgtabtwfs.supabase.co';
 const SB_KEY='sb_publishable_oARH0ZQa0_d8w_dkYYd1dw_NlWSUn9i';
 const AUTOSAVE_MS=2200;
@@ -47181,8 +47216,24 @@ async function localAutosave(){
       state.updatedAt=new Date().toISOString(); if(!state.createdAt)state.createdAt=state.updatedAt;
       await dbPut(JSON.parse(JSON.stringify(state))); return true;
     }
-  }catch(e){console.warn('[ALLPA V8.4.43] autoguardado local',e)}
+  }catch(e){console.warn('[ALLPA V8.4.45] autoguardado local',e)}
   return false;
+}
+async function syncForAction(origin='ACCION'){
+  if(saving)return false;
+  saving=true;
+  try{
+    try{if(typeof collectTop==='function')collectTop()}catch(_e){}
+    await localAutosave();
+    const cloud=window.AllpaInformesCloudV8436;
+    if(!cloud?.save)throw new Error('El módulo Supabase de Informes no está disponible. Recargue la página con Ctrl+F5.');
+    const row=await cloud.save();
+    if(!row?.id)throw new Error('Supabase no confirmó la sincronización del Informe.');
+    return row;
+  }catch(e){
+    console.error('[ALLPA V8.4.45] Sincronización '+origin,e);
+    return false;
+  }finally{saving=false}
 }
 async function save(){
   if(saving)return false;
@@ -47197,11 +47248,11 @@ async function save(){
     const row=await cloud.save();
     if(!row?.id)throw new Error('Supabase no confirmó el registro del Informe.');
     const eg=currentEgob()||row.egob||'';
-    headerChip('SUPABASE ✓ · V8.4.43');
+    headerChip('SUPABASE ✓ · V8.4.45');
     try{if(typeof msg==='function')msg('Informe guardado correctamente en Supabase'+(eg?' · eGOB '+eg:''),true)}catch(_e){}
     return true;
   }catch(e){
-    console.error('[ALLPA V8.4.43] Guardar Supabase',e);
+    console.error('[ALLPA V8.4.45] Guardar Supabase',e);
     headerChip('SUPABASE · ERROR',true);
     try{if(typeof msg==='function')msg('No se pudo guardar en Supabase. El autoguardado local permanece disponible.',false)}catch(_e){}
     alert('No se pudo guardar el Informe en Supabase.\n\n'+(e?.message||e));
@@ -47215,7 +47266,7 @@ async function saveAndNext(){
     const cur=typeof currentTabId==='function'?currentTabId():'';
     const i=arr.indexOf(cur);
     if(arr.length&&typeof showTab==='function')showTab(arr[Math.min(arr.length-1,Math.max(0,i+1))]);
-  }catch(e){console.warn('[ALLPA V8.4.43] siguiente',e)}
+  }catch(e){console.warn('[ALLPA V8.4.45] siguiente',e)}
   return true;
 }
 function refresh(){return window.AllpaInformesCloudV8436?.refresh?.()}
@@ -47229,7 +47280,9 @@ function boot(){
     if(oc==='guardarYSeguir()')btn.setAttribute('onclick','AllpaInformesCloudV8442.saveAndNext()');
   });
 }
-window.AllpaInformesCloudV8442=Object.freeze({VERSION,save,saveAndNext,refresh,open});
+const publicApi=Object.freeze({VERSION,save,saveAndNext,syncForAction,refresh,open});
+window.AllpaInformesCloudV8442=publicApi; /* compatibilidad con capas anteriores */
+window.AllpaInformesCloudV8445=publicApi;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,50));else setTimeout(boot,50);
 setInterval(boot,1500);
 })();
