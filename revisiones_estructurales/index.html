@@ -13,11 +13,11 @@
 :root{--blue:#06375d;--blue2:#075681;--red:#b91d35;--ink:#17344d;--muted:#63778a;--line:#cad9e4;--bg:#f2f7fa;--green:#7db9ad;--amber:#f8e7ae;--ok:#dff3e9;--danger:#f9dddd}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
 header{height:68px;background:linear-gradient(90deg,#072e52,#42192d);display:flex;align-items:center;justify-content:space-between;padding:0 18px;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.struct-home{width:42px;height:42px;border:1px solid #ffffff55;border-radius:12px;display:grid;place-items:center;color:#fff;background:#ffffff16;text-decoration:none}.struct-home svg{width:22px;height:22px}.header-right{display:flex;align-items:center;gap:10px}.allpa-title{font-size:17px;font-weight:900;letter-spacing:.5px}.new-report-btn{width:42px;height:42px;border:1px solid #ffffff55;border-radius:12px;background:#ffffff18;color:#fff;display:grid;place-items:center;font-size:25px;font-weight:700;line-height:1;cursor:pointer}.new-report-btn:hover{background:#ffffff26}.btn{border:0;border-radius:10px;padding:11px 15px;font-weight:900;cursor:pointer;font-size:11px}.btn-blue{background:#075b87;color:#fff}
+.struct-home{width:42px;height:42px;border:1px solid #ffffff55;border-radius:12px;display:grid;place-items:center;color:#fff;background:#ffffff16;text-decoration:none}.struct-home svg{width:22px;height:22px}.header-right{display:flex;align-items:center;gap:10px}.allpa-title{font-size:17px;font-weight:900;letter-spacing:.5px}.new-report-btn{width:42px;height:42px;border:1px solid #ffffff55;border-radius:12px;background:#ffffff18;color:#fff;display:grid;place-items:center;font-size:25px;font-weight:700;line-height:1;cursor:pointer}.new-report-btn:hover{background:#ffffff26}.btn{border:0;border-radius:10px;padding:11px 15px;font-weight:900;cursor:pointer;font-size:11px}.btn-blue{background:#075b87;color:#fff}.btn-soft{background:#fff;color:#075b87;border:1px solid #9fc2d6}.btn-soft:hover{background:#eef7fb}
 main{max-width:1500px;margin:0 auto;padding:22px}
 .hero{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:15px}.hero h1{margin:0;color:#082f53;font-size:23px}.hero p{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.45}
 .search-card{background:#fff;border:1px solid var(--line);border-left:5px solid var(--red);border-radius:15px;padding:16px 17px;box-shadow:0 8px 22px rgba(20,62,91,.06)}
-.search-card h2{font-size:13px;margin:0 0 11px;color:#062f55}.search-grid{display:grid;grid-template-columns:minmax(280px,1fr) auto;gap:10px;align-items:end}.field label{display:block;font-size:9px;font-weight:900;text-transform:uppercase;margin-bottom:6px}.field input{width:100%;height:44px;border:1px solid #b9cbd9;border-radius:11px;padding:0 13px;font-size:13px;outline:none}.field input:focus{border-color:#0a6796;box-shadow:0 0 0 2px rgba(10,103,150,.10)}
+.search-card h2{font-size:13px;margin:0 0 11px;color:#062f55}.search-grid{display:grid;grid-template-columns:minmax(280px,1fr) auto auto;gap:10px;align-items:end}.field label{display:block;font-size:9px;font-weight:900;text-transform:uppercase;margin-bottom:6px}.field input{width:100%;height:44px;border:1px solid #b9cbd9;border-radius:11px;padding:0 13px;font-size:13px;outline:none}.field input:focus{border-color:#0a6796;box-shadow:0 0 0 2px rgba(10,103,150,.10)}
 .filters{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.filter{border:1px solid #b9cbd9;background:#fff;color:#31526c;border-radius:999px;padding:7px 11px;font-size:9px;font-weight:900;cursor:pointer}.filter.active{background:#0b5e89;color:#fff;border-color:#0b5e89}
 .table-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 8px 22px rgba(20,62,91,.05)}.table-title{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.table-title strong{font-size:12px}.count{font-size:10px;color:var(--muted)}.table-scroll{overflow:auto;max-height:calc(100vh - 310px)}table{width:100%;min-width:1050px;border-collapse:collapse;font-size:10px}th{position:sticky;top:0;z-index:2;background:#e8f1f6;color:#16354e;text-align:left;padding:10px 9px;border-bottom:1px solid #cbd8e2;font-size:9px;text-transform:uppercase;white-space:nowrap}td{padding:10px 9px;border-bottom:1px solid #e2e9ee;vertical-align:middle}tbody tr:hover td{background:#f8fbfd}.project{min-width:230px;font-weight:700}.owner{min-width:220px}.address{min-width:180px}.status-pill{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:6px 9px;font-weight:900;font-size:8px;white-space:nowrap}.PENDIENTE{background:var(--amber);color:#694d00}.EN_REVISION{background:#deedf7;color:#0c527a}.OBSERVADO{background:#ffe6cf;color:#8c4300}.APROBADO{background:var(--ok);color:#14623e}.DESISTIMIENTO{background:var(--danger);color:#8d241f}.BORRADOR{background:#fff0c9;color:#765300}.FINALIZADO{background:#dff3e9;color:#14623e}.type-pill{display:inline-flex;align-items:center;border-radius:999px;padding:5px 8px;background:#edf4f8;color:#174965;font-weight:900;font-size:8px;white-space:nowrap}.shared-note{font-size:9px;color:var(--muted);font-weight:400}.open-btn{background:#075b87;color:#fff;border:0;border-radius:8px;padding:8px 11px;font-size:9px;font-weight:900;cursor:pointer}.empty{padding:38px;text-align:center;color:var(--muted);font-size:12px}.error{padding:14px;background:#fff0f0;color:#8d241f;border:1px solid #f2c7c7;border-radius:10px;margin-top:12px;font-size:11px}.hidden{display:none!important}
 @media(max-width:760px){header{padding:0 10px}main{padding:13px}.hero{display:block}.search-grid{grid-template-columns:1fr}.table-scroll{max-height:none}}
@@ -44,7 +44,7 @@ main{max-width:1500px;margin:0 auto;padding:22px}
     <h2>BUSCAR TRÁMITE ESTRUCTURAL</h2>
     <div class="search-grid">
       <div class="field"><label>eGOB, propietario, proyecto o técnico</label><input id="searchInput" type="search" placeholder="Escriba eGOB, propietario, proyecto o técnico…" autocomplete="off"></div>
-      <button class="btn btn-blue" id="refreshBtn">ACTUALIZAR</button>
+      <button class="btn btn-blue" id="refreshBtn">ACTUALIZAR</button><button class="btn btn-soft hidden" id="migrateLocalBtn" title="Subir a Supabase los borradores guardados en este navegador">MIGRAR BORRADORES LOCALES</button>
     </div>
     <div class="filters" id="filters">
       <button class="filter active" data-status="TODOS">TODOS</button>
@@ -85,7 +85,7 @@ main{max-width:1500px;margin:0 auto;padding:22px}
 <script>
 const SUPABASE_URL='https://lfinvpmobnczgtabtwfs.supabase.co';
 const SUPABASE_KEY='sb_publishable_oARH0ZQa0_d8w_dkYYd1dw_NlWSUn9i';
-const ALLPA_STRUCT_HOME_VERSION='7.9.60';
+const ALLPA_STRUCT_HOME_VERSION='7.9.65';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'allpa-phdu-auth-v1'}});
 let profile=null, records=[], savedReports=[], activeStatus='TODOS';
 const $=id=>document.getElementById(id);
@@ -96,6 +96,43 @@ function statusLabel(v){return ({PENDIENTE:'PENDIENTE',EN_REVISION:'EN REVISIÓN
 function tipoLabel(v){return ({SIN_TIPO:'SIN TIPO',OBSERVACIONES:'OBSERVACIONES',APROBATORIO:'APROBATORIO',DESISTIMIENTO:'DESISTIMIENTO'})[String(v||'').toUpperCase()]||v||'SIN TIPO'}
 function fmtDateTime(v){if(!v)return'—';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):new Intl.DateTimeFormat('es-EC',{dateStyle:'short',timeStyle:'short'}).format(d)}
 async function authGuard(){const {data:{session}}=await sb.auth.getSession();if(!session?.user){location.replace('../index.html');return false}const {data,error}=await sb.from('phdu_profiles').select('id,correo,nombre_completo,rol,activo,cargo,firma_nombre,firma_cargo').eq('id',session.user.id).single();if(error)throw error;if(!data?.activo)throw new Error('El perfil PHDU está inactivo.');const role=String(data.rol||'').toUpperCase();if(!['INGENIERO_CIVIL','ADMIN'].includes(role)){location.replace('../index.html');return false}profile=data;return true}
+const STRUCT_LOCAL_MIGRATION_MARK='allpa-struct-cloud-migrated-v7965';
+function hashStructLocal(raw){let h=2166136261;for(let i=0;i<raw.length;i++){h^=raw.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)}
+function migratedStructMap(){try{return JSON.parse(localStorage.getItem(STRUCT_LOCAL_MIGRATION_MARK)||'{}')||{}}catch(_){return{}}}
+function localDraftCandidatesStructHome(){
+ const migrated=migratedStructMap(),out=[];
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i)||'';
+  if(!key.startsWith('allpa-struct-')||key==='allpa-struct-favorites-v1'||key===STRUCT_LOCAL_MIGRATION_MARK)continue;
+  const raw=localStorage.getItem(key)||'';if(!raw)continue;
+  let st=null;try{st=JSON.parse(raw)}catch(_){continue}
+  const egob=String(st?.info?.egob||'').replace(/\D/g,''),tipo=String(st?.tipo||'').trim().toUpperCase();
+  if(!egob||!['OBSERVACIONES','APROBATORIO','DESISTIMIENTO'].includes(tipo))continue;
+  const hash=hashStructLocal(raw);if(migrated[key]===hash)continue;
+  out.push({key,raw,hash,state:st,egob,tipo});
+ }
+ return out;
+}
+function refreshLocalMigrationButtonStruct(){
+ const btn=$('migrateLocalBtn');if(!btn)return;const count=localDraftCandidatesStructHome().length;
+ btn.classList.toggle('hidden',count===0);btn.textContent=count?`MIGRAR BORRADORES LOCALES (${count})`:'MIGRAR BORRADORES LOCALES';
+}
+async function migrateLocalDraftsStruct(){
+ const btn=$('migrateLocalBtn'),items=localDraftCandidatesStructHome();
+ if(!items.length){refreshLocalMigrationButtonStruct();return alert('No existen borradores locales pendientes de migración en este navegador.')}
+ if(!confirm(`Se encontraron ${items.length} borrador(es) locales en este computador.\n\nSe copiarán a Supabase SIN eliminarlos del navegador. ¿Continuar?`))return;
+ const migrated=migratedStructMap();let ok=0;const errors=[];if(btn)btn.disabled=true;
+ for(const item of items){
+  const st=item.state||{},info=st.info||{},req=records.find(r=>String(r.egob||'').replace(/\D/g,'')===item.egob);
+  const payload={documento_id:'',solicitud_id:req?.id||'',informe_registrado_id:'',tipo_informe:item.tipo,estado:'BORRADOR',fecha_informe:info.fechaInforme||st.fecha||new Date().toISOString().slice(0,10),egob:item.egob,propietarios_texto:String(info.propietarios||''),nombre_proyecto:String(info.proyecto||''),datos_informe:st,bloques_renderizados:{migrado_desde_localStorage:true,migrado_en:new Date().toISOString()}};
+  try{const {error}=await sb.rpc('phdu_guardar_informe_estructural_compartido',{p_payload:payload});if(error)throw error;migrated[item.key]=item.hash;ok++}catch(e){errors.push(`${item.egob} · ${item.tipo}: ${e.message||e}`)}
+ }
+ localStorage.setItem(STRUCT_LOCAL_MIGRATION_MARK,JSON.stringify(migrated));if(btn)btn.disabled=false;
+ await loadRecords();refreshLocalMigrationButtonStruct();
+ if(errors.length)alert(`Migrados: ${ok}.\n\nNo se pudieron migrar ${errors.length}:\n- ${errors.join('\n- ')}`);else alert(`Listo. ${ok} borrador(es) fueron respaldados en Supabase. Los originales locales se conservaron como respaldo.`)
+}
+window.migrateLocalDraftsStruct=migrateLocalDraftsStruct;
+
 async function loadRecords(){
  showError('');$('refreshBtn').disabled=true;$('refreshBtn').textContent='ACTUALIZANDO…';
  try{
@@ -105,9 +142,9 @@ async function loadRecords(){
   ]);
   const warnings=[];
   if(requestsResult.status==='fulfilled'&&!requestsResult.value.error){records=Array.isArray(requestsResult.value.data)?requestsResult.value.data:[]}else{records=[];warnings.push('Solicitudes: '+(requestsResult.value?.error?.message||requestsResult.reason?.message||'no disponibles'))}
-  if(reportsResult.status==='fulfilled'&&!reportsResult.value.error){savedReports=Array.isArray(reportsResult.value.data)?reportsResult.value.data:[]}else{savedReports=[];warnings.push('Informes guardados: '+(reportsResult.value?.error?.message||reportsResult.reason?.message||'ejecute el SQL V7.9.57/V7.9.58 en Supabase'))}
+  if(reportsResult.status==='fulfilled'&&!reportsResult.value.error){savedReports=Array.isArray(reportsResult.value.data)?reportsResult.value.data:[]}else{savedReports=[];warnings.push('Informes guardados: '+(reportsResult.value?.error?.message||reportsResult.reason?.message||'ejecute supabase/migrations/20261130_informes_estructurales_compartidos.sql'))}
   if(warnings.length)showError(warnings.join(' · '));
-  render();renderSavedReports();
+  render();renderSavedReports();refreshLocalMigrationButtonStruct();
  }catch(e){showError('No se pudo cargar la bandeja estructural: '+(e.message||e));records=[];savedReports=[];render();renderSavedReports()}
  finally{$('refreshBtn').disabled=false;$('refreshBtn').textContent='ACTUALIZAR'}
 }
@@ -152,6 +189,7 @@ function openRequest(id){location.href='informe.html?v='+ALLPA_STRUCT_HOME_VERSI
 function openSavedReport(id){location.href='informe.html?v='+ALLPA_STRUCT_HOME_VERSION+'&informe='+encodeURIComponent(id)}
 $('searchInput').addEventListener('input',()=>{render();renderSavedReports()});
 $('refreshBtn').addEventListener('click',loadRecords);
+$('migrateLocalBtn').addEventListener('click',migrateLocalDraftsStruct);
 $('filters').addEventListener('click',e=>{const b=e.target.closest('[data-status]');if(!b)return;activeStatus=b.dataset.status;document.querySelectorAll('#filters .filter').forEach(x=>x.classList.toggle('active',x===b));render();renderSavedReports()});
 $('newReportBtn').addEventListener('click',()=>location.href='informe.html?v='+ALLPA_STRUCT_HOME_VERSION+'&nuevo=1');
 (async()=>{try{if(await authGuard())await loadRecords()}catch(e){showError(e.message||String(e))}})();
