@@ -47138,7 +47138,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 
 <style id="allpa-informes-cloud-v8442-style">
-#cloudHeaderStatusV8442{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:4px 8px;border-radius:999px;border:1px solid #9dd5b5;background:#ecfdf3;color:#12633c;font-size:9px;font-weight:900;letter-spacing:.25px;white-space:nowrap;vertical-align:middle}
+#cloudHeaderStatusV8442{display:none!important;align-items:center;gap:6px;margin-left:8px;padding:4px 8px;border-radius:999px;border:1px solid #9dd5b5;background:#ecfdf3;color:#12633c;font-size:9px;font-weight:900;letter-spacing:.25px;white-space:nowrap;vertical-align:middle}
 #cloudHeaderStatusV8442::before{content:'●';font-size:8px}
 #cloudHeaderStatusV8442.error{border-color:#e6a6a6;background:#fff1f1;color:#8b2020}
 @media print{#cloudHeaderStatusV8442{display:none!important}}
@@ -47153,11 +47153,9 @@ function currentEgob(){
   try{if(typeof state!=='undefined'&&state)return clean(state.egobBaseV119||state.egobBaseV116||state.egob||'').match(/\d+/)?.[0]||''}catch(_e){}
   return clean(document.getElementById('egob')?.value||'').replace(/\D/g,'');
 }
-function headerChip(text='SUPABASE V8.4.42',error=false){
-  let h=document.querySelector('header.no-print'); if(!h)return;
-  let chip=document.getElementById('cloudHeaderStatusV8442');
-  if(!chip){chip=document.createElement('span');chip.id='cloudHeaderStatusV8442';const title=h.querySelector('h1');if(title)title.insertAdjacentElement('afterend',chip);else h.appendChild(chip)}
-  chip.textContent=text;chip.classList.toggle('error',!!error);
+function headerChip(){
+  // V8.4.42: estado Supabase oculto en la interfaz por diseño.
+  return;
 }
 async function localAutosave(){
   try{
@@ -47207,7 +47205,6 @@ async function saveAndNext(){
 function refresh(){return window.AllpaInformesCloudV8436?.refresh?.()}
 function open(id){return window.AllpaInformesCloudV8436?.open?.(id)}
 function boot(){
-  headerChip('SUPABASE V8.4.42');
   // Reescribe cualquier botón que una capa histórica vuelva a crear.
   document.querySelectorAll('button').forEach(btn=>{
     const oc=String(btn.getAttribute('onclick')||'');
