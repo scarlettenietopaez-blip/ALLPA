@@ -21147,7 +21147,7 @@ function patchResumenObservacionesHtmlV147(html){
     (_m,attrs,num)=>`<h2${attrs}>${num}RESUMEN DE OBSERVACIONES</h2>`
   );
 
-  if(!out.includes('obs-summary-reference-v147')){
+  if(!out.includes('obs-summary-reference-v147') && !out.includes('ref-sustento-v13')){
     const note=`<p class="obs-summary-reference-v147">${OBS_REFERENCE_TEXT_V147}</p>`;
     out=out.replace(
       /(<h2[^>]*>\s*(?:\d+\s*\.\s*)?RESUMEN DE OBSERVACIONES\s*<\/h2>[\s\S]*?)(?=<h2[^>]*>\s*(?:\d+\s*\.\s*)?BASE LEGAL\s*<\/h2>)/i,
@@ -32537,7 +32537,100 @@ textarea.evidencia-text,
     return {table:frag,tbody,tfoot};
   }
 
+  // V2.2: dividir celdas de observaciones mediante rangos DOM, sin repetir texto.
+  function flowTableV22(table){
+    return table.matches('table.tech-note-table,table.criterio-simple-v55');
+  }
+  function cellPointsV22(cell){
+    const points=[[cell,0]];
+    function walk(node){
+      if(node.nodeType===3){
+        const re=/\S+\s*|\s+/gu; let m;
+        while((m=re.exec(node.data))) points.push([node,m.index+m[0].length]);
+      }else if(node.nodeType===1){
+        if(node.matches('br,img,svg,canvas')){
+          points.push([node.parentNode,[...node.parentNode.childNodes].indexOf(node)+1]);
+        }else{
+          [...node.childNodes].forEach(walk);
+        }
+      }
+    }
+    [...cell.childNodes].forEach(walk);
+    if(points.length>1) points[points.length-1]=[cell,cell.childNodes.length];
+    return points;
+  }
+  function rangeCellV22(cell,points,a,b){
+    const c=cell.cloneNode(false);c.removeAttribute('id');
+    if(b>a){
+      const r=document.createRange();r.setStart(...points[a]);r.setEnd(...points[b]);
+      const fragment=r.cloneContents();
+      // Range.cloneContents omite ancestros comunes al dividir dentro de un div/strong.
+      let common=r.commonAncestorContainer;
+      if(common.nodeType===3) common=common.parentElement;
+      let contents=fragment;
+      while(common && common!==cell){
+        const wrap=common.cloneNode(false);wrap.removeAttribute('id');wrap.appendChild(contents);contents=wrap;common=common.parentElement;
+      }
+      c.appendChild(contents);
+    }
+    c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+    return c;
+  }
+  function addFlowTableV22(table,ctx){
+    const rows=tableRowsV2(table);let first=true,frag=null;
+    if(!rows.length){addWholeBlockV2(table,ctx);return;}
+    function open(){frag=buildTableFragmentV2(table,first);ctx.shell.appendChild(frag.table);}
+    function advance(){
+      if(frag && !frag.tbody.children.length)frag.table.remove();
+      ctx.newPage();open();
+    }
+    open();
+    for(const row of rows){
+      const cells=[...row.cells];
+      const whole=cloneWithoutIdV2(row);frag.tbody.appendChild(whole);
+      if(fitsPageV2(ctx.pageObj)){first=false;continue;}
+      whole.remove();
+      // Mantener imágenes y filas combinadas como unidades; no cortar una evidencia.
+      if(row.querySelector('img,svg,canvas,table') || cells.length<2 || cells.some(c=>c.rowSpan>1 || c.colSpan>1)){
+        if(frag.tbody.children.length || ctx.shell.children.length>1)advance();
+        frag.tbody.appendChild(whole);first=false;continue;
+      }
+      const points=cells.map(cellPointsV22), last=points.map(p=>p.length-1), pos=last.map(()=>0);
+      let continuation=false;
+      while(pos.some((v,i)=>v<last[i])){
+        const tr=row.cloneNode(false);tr.removeAttribute('id');
+        if(continuation)tr.classList.add('allpa-row-continuation-v22');
+        // El número aparece solo al inicio de la observación.
+        const ends=pos.slice(); ends[0]=last[0];
+        function draw(){
+          tr.replaceChildren(...cells.map((c,i)=>rangeCellV22(c,points[i],pos[i],ends[i])));
+        }
+        draw();frag.tbody.appendChild(tr);
+        if(!fitsPageV2(ctx.pageObj)){
+          tr.remove();advance();continue;
+        }
+        // Se mide el mayor prefijo que cabe de cada columna, preservando sus estilos.
+        for(let i=1;i<cells.length;i++){
+          let lo=pos[i],hi=last[i];
+          while(lo<hi){const mid=Math.ceil((lo+hi)/2);ends[i]=mid;draw();if(fitsPageV2(ctx.pageObj))lo=mid;else hi=mid-1;}
+          ends[i]=lo;draw();
+        }
+        if(!ends.slice(1).some((v,j)=>v>pos[j+1])){
+          tr.remove();
+          // En una hoja nueva debería caber una línea. Fallar explícitamente antes de perder texto.
+          if(!frag.tbody.children.length && ctx.shell.children.length===1 && !first)throw new Error('No cabe una línea de la tabla de observaciones.');
+          advance();continue;
+        }
+        for(let i=0;i<pos.length;i++)pos[i]=ends[i];
+        first=false;
+        if(pos.some((v,i)=>v<last[i])){tr.classList.add('allpa-row-continues-v22');continuation=true;advance();}
+      }
+    }
+    if(frag && !frag.tbody.children.length)frag.table.remove();
+  }
+
   function addTableV2(table,ctx){
+    if(flowTableV22(table)){addFlowTableV22(table,ctx);return;}
     const rows=tableRowsV2(table);
 
     if(!rows.length){
@@ -32706,7 +32799,12 @@ textarea.evidencia-text,
       if(rows.length){
         const end=rowGroupEndV2(rows,0);
         for(let j=0;j<=end;j++){
-          frag.tbody.appendChild(cloneWithoutIdV2(rows[j]));
+          const r=rows[j];
+          if(flowTableV22(el) && !r.querySelector('img,svg,canvas') && r.cells.length>1){
+            const preview=r.cloneNode(false);
+            [...r.cells].forEach((cell,i)=>{const pts=cellPointsV22(cell);preview.appendChild(rangeCellV22(cell,pts,0,i===0?pts.length-1:Math.min(pts.length-1,4)));});
+            frag.tbody.appendChild(preview);
+          }else frag.tbody.appendChild(cloneWithoutIdV2(r));
         }
       }
 
@@ -33052,7 +33150,8 @@ textarea.evidencia-text,
 
     /* Segunda barrera contra títulos huérfanos:
        corregir casos donde la estructura HTML los dejó aislados. */
-    moveOrphanHeadingsV2(root);
+    // La prueba previa ya reserva espacio para el encabezado y una línea.
+    // No mover títulos después de medir: podría desbordar la página siguiente.
 
     /* La reubicación puede dejar una última página vacía. */
     removeEmptyPagesV2(root);
@@ -39003,23 +39102,13 @@ window.textosTecnicosSection=textosTecnicosSectionV12;try{textosTecnicosSection=
 function stripReferenceV12(html){
  return String(html||'')
   .replace(/<p\b[^>]*class=["'][^"']*ref-sustento-v12[^"']*["'][^>]*>[\s\S]*?<\/p>/gi,'')
-  .replace(/<p\b[^>]*>[\s\S]*?En\s+el\s+Ac[aá]pite\s+4\.\s*SUSTENTO\s+T[ÉE]CNICO\s+DE\s+LAS\s+OBSERVACIONES[\s\S]*?aqu[ií]\s+descritas\.?[\s\S]*?<\/p>/gi,'');
+  .replace(/<p\b[^>]*>(?:(?!<\/p>)[\s\S])*?En\s+el\s+Ac[aá]pite\s+4\.\s*SUSTENTO\s+T[ÉE]CNICO\s+DE\s+LAS\s+OBSERVACIONES(?:(?!<\/p>)[\s\S])*?aqu[ií]\s+descritas\.?(?:(?!<\/p>)[\s\S])*?<\/p>/gi,'');
 }
 function hasSustentoV12(html){return /<h2[^>]*>[\s\S]*?SUSTENTO\s+T[ÉE]CNICO\s+DE\s+LAS\s+OBSERVACIONES[\s\S]*?<\/h2>/i.test(String(html||''))}
 function referenceV12(html){
- let s=stripReferenceV12(html);
- if(!state.mostrarTextosTecnicos){
-   return s.replace(/<h2[^>]*>\s*(?:\d+\s*\.\s*)?SUSTENTO\s+T[ÉE]CNICO\s+DE\s+LAS\s+OBSERVACIONES\s*<\/h2>[\s\S]*?(?=<h2[^>]*>|$)/gi,'');
- }
- if(!hasSustentoV12(s)){
-   const sust=typeof textosTecnicosSectionV12==='function'?String(textosTecnicosSectionV12()||''):'';
-   const block=sust.trim()?sust:'<h2>4. SUSTENTO TÉCNICO DE LAS OBSERVACIONES</h2>';
-   const concl=/<h2[^>]*>\s*(?:\d+\s*\.\s*)?CONCLUSIONES\s*<\/h2>/i;
-   s=concl.test(s)?s.replace(concl,block+'$&'):s+block;
- }
- const head=/((?:<h2[^>]*>\s*(?:\d+\s*\.\s*)?RESUMEN\s+DE\s+OBSERVACIONES\s*<\/h2>)[\s\S]*?<\/table>)/i;
- if(head.test(s))s=s.replace(head,`$1<p class="ref-sustento-v12">${REF}</p>`);
- return s;
+ // El renderer de observaciones ya incluye el sustento en su posición original.
+ // Nunca insertar una segunda copia desde una capa de compatibilidad.
+ return String(html||'');
 }
 
 /* =========================================================
@@ -39436,7 +39525,30 @@ function replaceConclusionV13Clean(html){
    textosTecnicosSection() en la posición correcta.
    ------------------------------------------------------------ */
 function renderObsV13Clean(){
-  return window.ReportStructuralV25F?.observaciones?.()||'';
+  const html=window.ReportStructuralV25F?.observaciones?.()||'';
+  const box=document.createElement('div'); box.innerHTML=html;
+  const title=e=>norm13(e.textContent).replace(/^\d+\.\s*/, '');
+  const headings=[...box.children].filter(e=>e.tagName==='H2');
+  const sust=headings.filter(e=>title(e)==='SUSTENTO TECNICO DE LAS OBSERVACIONES');
+  // Conservar únicamente el acápite original; no tocar conclusiones ni firma.
+  for(const h of sust.slice(1)){
+    let n=h.nextElementSibling;
+    while(n && (n.matches('table.tech-note-table') || n.matches('p.mini') || norm13(n.textContent).startsWith('LOS SIGUIENTES TEXTOS TECNICOS'))){const next=n.nextElementSibling;n.remove();n=next;}
+    h.remove();
+  }
+  const refs=[...box.querySelectorAll('p')].filter(e=>norm13(e.textContent)===norm13(REF13));
+  refs.slice(1).forEach(e=>e.remove());
+  // La plantilla puede incluir el nombre del COA al final de un párrafo y en el título siguiente.
+  for(const h of box.querySelectorAll('h3')){
+    const prev=h.previousElementSibling;
+    if(norm13(h.textContent)==='CODIGO ORGANICO ADMINISTRATIVO.' && prev?.tagName==='P'){
+      const last=prev.lastChild;
+      if(last?.nodeType===3 && norm13(last.textContent)==='CODIGO ORGANICO ADMINISTRATIVO.'){
+        last.remove(); if(prev.lastChild?.nodeName==='BR')prev.lastChild.remove();
+      }
+    }
+  }
+  return box.innerHTML;
 }
 function renderAprV13Clean(){
   let s=window.ReportStructuralV25F?.aprobatorio?.()||'';
@@ -47312,5 +47424,11 @@ setInterval(boot,1500);
 })();
 </script>
 
+<style id="allpa-flow-rows-v22">
+.allpa-print-page-content-v2 table.tech-note-table,.allpa-print-page-content-v2 table.criterio-simple-v55{table-layout:fixed!important}
+.allpa-print-page-content-v2 table.tech-note-table td,.allpa-print-page-content-v2 table.criterio-simple-v55 td{overflow-wrap:anywhere;word-break:normal}
+.allpa-print-page-content-v2 tr.allpa-row-continuation-v22>td{border-top:0!important}
+.allpa-print-page-content-v2 tr.allpa-row-continues-v22>td{border-bottom:0!important}
+</style>
 </body>
 </html>
