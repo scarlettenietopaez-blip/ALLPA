@@ -32591,8 +32591,29 @@ textarea.evidencia-text,
         }
 
         /* Si el primer grupo no cabe porque la página ya está casi llena,
-           conservar la tabla para la página siguiente. */
+           conservar la tabla para la página siguiente.
+
+           FIX V2.1 (03-12-2026): cuando esta iteración ya comenzó en una
+           página recién creada y vacía, el código anterior volvía a llamar
+           ctx.newPage() y dejaba esa página intermedia completamente en
+           blanco. Antes de crear la página de destino, descartamos la hoja
+           actual únicamente si, tras retirar el fragmento, no contiene
+           ningún contenido real. */
         frag.table.remove();
+
+        const pageToDiscard=ctx.pageObj?.page;
+        const shellToCheck=ctx.shell;
+        const pageIsEmpty=!!(
+          pageToDiscard &&
+          shellToCheck &&
+          !String(shellToCheck.textContent||'').trim() &&
+          !shellToCheck.querySelector('table,img,svg,canvas')
+        );
+
+        if(pageIsEmpty){
+          pageToDiscard.remove();
+        }
+
         ctx.newPage();
         frag=buildTableFragmentV2(table,firstFragment);
         ctx.shell.appendChild(frag.table);
@@ -32940,20 +32961,23 @@ textarea.evidencia-text,
     }
   }
 
-  function removeEmptyLastPageV2(root){
+  function removeEmptyPagesV2(root){
+    /* FIX V2.1 (03-12-2026): limpiar páginas vacías en cualquier posición,
+       no únicamente al final. Esto actúa como segunda barrera ante saltos
+       dobles producidos por bloques o filas que exceden la medición útil. */
     const pages=[...root.querySelectorAll('.allpa-print-page-v2')];
-    const last=pages[pages.length-1];
-    if(!last) return;
 
-    const shell=last.querySelector('.allpa-report-shell-v2');
-    if(!shell) return;
+    pages.forEach(page=>{
+      const shell=page.querySelector('.allpa-report-shell-v2');
+      if(!shell) return;
 
-    const hasText=String(shell.textContent||'').trim();
-    const hasRich=shell.querySelector('table,img,svg,canvas');
+      const hasText=String(shell.textContent||'').trim();
+      const hasRich=shell.querySelector('table,img,svg,canvas');
 
-    if(!hasText && !hasRich){
-      last.remove();
-    }
+      if(!hasText && !hasRich){
+        page.remove();
+      }
+    });
   }
 
   async function buildPagesV2(){
@@ -33024,14 +33048,14 @@ textarea.evidencia-text,
       addNodeV2(child,ctx);
     }
 
-    removeEmptyLastPageV2(root);
+    removeEmptyPagesV2(root);
 
     /* Segunda barrera contra títulos huérfanos:
        corregir casos donde la estructura HTML los dejó aislados. */
     moveOrphanHeadingsV2(root);
 
     /* La reubicación puede dejar una última página vacía. */
-    removeEmptyLastPageV2(root);
+    removeEmptyPagesV2(root);
 
     await waitImagesV2(root);
 
