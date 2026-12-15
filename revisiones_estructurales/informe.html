@@ -537,7 +537,7 @@ const $=id=>document.getElementById(id);const h=v=>String(v??'').replace(/[&<>"'
 const clean=v=>String(v??'').trim();const upper=v=>clean(v).toUpperCase();const today=()=>new Date().toISOString().slice(0,10);const fmt=v=>{if(!v)return'';const p=String(v).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:v};
 let profile=null,request=null,catalogs={menor:[],mayor:[]},manualMode=false,previousObservationState=null,sharedReport=null;
 const CATALOG_VERSION='7.9.37';
-const ALLPA_STRUCT_VERSION='7.9.69';
+const ALLPA_STRUCT_VERSION='7.9.70';
 let freshNewStruct=false,structDirty=false,structAllowLeave=false,structInitializing=true;
 const structNewSessionId=(crypto?.randomUUID?.()||String(Date.now()));
 let structLastDraftKey='';
@@ -1280,7 +1280,12 @@ async function persistSharedStruct(estado='BORRADOR',informeRegistradoId='',opts
  if(!opts.skipGuard&&!await guardDraftKeyStruct())return{navigating:true};
  saveLocal(false);
  if(estado==='FINALIZADO'&&manualMode)await ensureManualRequestStruct();
+ // La cuenta autenticada y activa ya fue validada por auth(). No usar nombre ni correo como ID.
+ const {data:{user},error:authError}=await sb.auth.getUser();
+ if(authError||!user?.id||user.id!==profile?.id)throw new Error('La sesión del técnico no está disponible. Conserve el borrador local y vuelva a iniciar sesión.');
+ const ownerId=sharedReport?.id?sharedReport.ingeniero_id:user.id;
  const payload={
+  ...(ownerId?{ingeniero_id:ownerId}:{}),
   documento_id:sharedReport?.id||'',
   solicitud_id:request?.id&&request.id!=='MANUAL'?request.id:'',
   informe_registrado_id:informeRegistradoId||sharedReport?.informe_registrado_id||'',
