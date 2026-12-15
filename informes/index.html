@@ -25909,7 +25909,7 @@ if(_renderReport_base_V119V){
 /* wrapper histórico renderPreview _renderPreview_base_V119V retirado en Depuración 08 */
 
 
-window.addEventListener('beforeprint',()=>ajustarTablaSustentoV119V(document));
+window.addEventListener('beforeprint',()=>{const report=document.getElementById('report');if(report)ajustarTablaSustentoV119V(report);});
 window.addEventListener('load',()=>{
   setTimeout(()=>ajustarTablaSustentoV119V(document),900);
   setTimeout(()=>ajustarTablaSustentoV119V(document),1800);
@@ -32467,7 +32467,8 @@ textarea.evidencia-text,
 
   function fitsPageV2(pageObj){
     const c=pageObj.content;
-    return c.scrollHeight <= c.clientHeight + 0.5;
+    const limit=c.getBoundingClientRect().bottom- (pageObj.shell.classList.contains('report-observaciones')? 12:0);
+    return c.scrollHeight <= c.clientHeight + 0.5 && pageObj.shell.getBoundingClientRect().bottom <= limit+0.5;
   }
 
   function cloneWithoutIdV2(el){
@@ -32528,7 +32529,12 @@ textarea.evidencia-text,
     const tfoot=table.querySelector(':scope > tfoot');
 
     if(includeHeader && caption) frag.appendChild(caption.cloneNode(true));
-    if(colgroup) frag.appendChild(colgroup.cloneNode(true));
+    if(flowTableV22(table)){
+      const cg=document.createElement('colgroup');
+      const widths=table.matches('.criterio-simple-v55')?['7%','46.5%','46.5%']:['14mm','auto'];
+      widths.forEach(w=>{const col=document.createElement('col');col.style.setProperty('width',w,'important');cg.appendChild(col);});
+      frag.appendChild(cg);
+    }else if(colgroup) frag.appendChild(colgroup.cloneNode(true));
     if(includeHeader && thead) frag.appendChild(thead.cloneNode(true));
 
     const tbody=document.createElement('tbody');
@@ -32593,11 +32599,20 @@ textarea.evidencia-text,
       // Mantener imágenes y filas combinadas como unidades; no cortar una evidencia.
       if(row.querySelector('img,svg,canvas,table') || cells.length<2 || cells.some(c=>c.rowSpan>1 || c.colSpan>1)){
         if(frag.tbody.children.length || ctx.shell.children.length>1)advance();
-        frag.tbody.appendChild(whole);first=false;continue;
+        frag.tbody.appendChild(whole);
+        if(!fitsPageV2(ctx.pageObj)){
+          // Una evidencia no se corta; limitar su altura conservando proporciones.
+          const imgs=[...whole.querySelectorAll('img')];
+          for(const img of imgs){img.style.setProperty('max-height',Math.max(60,Math.floor(ctx.pageObj.content.clientHeight/(imgs.length||1))-65)+'px','important');img.style.setProperty('object-fit','contain','important');}
+        }
+        if(!fitsPageV2(ctx.pageObj))throw new Error('Una fila con evidencia o celdas combinadas excede la altura de una página. No se generó un PDF incompleto.');
+        first=false;continue;
       }
       const points=cells.map(cellPointsV22), last=points.map(p=>p.length-1), pos=last.map(()=>0);
-      let continuation=false;
+      let continuation=false, attempts=0;
+      const emitted=cells.map(()=>[]);
       while(pos.some((v,i)=>v<last[i])){
+        if(++attempts>last.reduce((a,b)=>a+b,0)+10)throw new Error('No se pudo dividir una observación sin perder texto.');
         const tr=row.cloneNode(false);tr.removeAttribute('id');
         if(continuation)tr.classList.add('allpa-row-continuation-v22');
         // El número aparece solo al inicio de la observación.
@@ -32621,10 +32636,13 @@ textarea.evidencia-text,
           if(!frag.tbody.children.length && ctx.shell.children.length===1 && !first)throw new Error('No cabe una línea de la tabla de observaciones.');
           advance();continue;
         }
+        [...tr.cells].forEach((c,i)=>emitted[i].push(c.textContent));
         for(let i=0;i<pos.length;i++)pos[i]=ends[i];
         first=false;
         if(pos.some((v,i)=>v<last[i])){tr.classList.add('allpa-row-continues-v22');continuation=true;advance();}
       }
+      // Comparación exacta de caracteres, incluidas separaciones entre fragmentos.
+      cells.forEach((c,i)=>{if(emitted[i].join('')!==c.textContent)throw new Error('La paginación alteró el contenido de una observación. Impresión cancelada.');});
     }
     if(frag && !frag.tbody.children.length)frag.table.remove();
   }
@@ -32837,7 +32855,7 @@ textarea.evidencia-text,
   function addContainerV2(el,ctx){
     const children=[...el.children];
 
-    if(!children.length){
+    if(!children.length || (!el.querySelector('table,ul,ol') && [...el.childNodes].some(n=>n.nodeType===3 && n.textContent.trim()))){
       addWholeBlockV2(el,ctx);
       return;
     }
@@ -32936,6 +32954,7 @@ textarea.evidencia-text,
     const imgs=[...root.querySelectorAll('img')];
 
     await Promise.all(imgs.map(img=>{
+      if(img.complete && !img.naturalWidth)return Promise.reject(new Error('No se pudo cargar una imagen para impresión: '+(img.currentSrc||img.src||'ruta desconocida')));
       if(img.complete && img.naturalWidth>0){
         if(typeof img.decode==='function'){
           return img.decode().catch(()=>{});
@@ -33087,6 +33106,8 @@ textarea.evidencia-text,
 
     const root=ensureRootV2();
     root.innerHTML='';
+    if(document.fonts?.ready)await document.fonts.ready;
+    await waitImagesV2(report);
 
     const withBg=usaFondoV2();
 
@@ -33102,6 +33123,12 @@ textarea.evidencia-text,
     };
 
     const source=report.cloneNode(true);
+    // Identificar cada fila de origen en la copia temporal, sin tocar el informe real.
+    const trackedTables=[...source.querySelectorAll('table')].filter(flowTableV22);
+    trackedTables.forEach((t,ti)=>{
+      t.dataset.allpaFlowTable=String(ti);
+      tableRowsV2(t).forEach((r,ri)=>r.dataset.allpaFlowRow=ti+':'+ri);
+    });
     const children=[...source.children];
 
     function isHeadingV2(el){
@@ -33168,6 +33195,39 @@ textarea.evidencia-text,
       )
     );
 
+    if(report.classList.contains('report-observaciones')){
+      // Congelar solo geometría y tipografía del DOM de impresión, no la vista ni el formulario.
+      const props=['font-family','font-size','font-weight','font-style','line-height','letter-spacing','word-spacing','white-space','word-break','overflow-wrap','text-transform','text-align','vertical-align','margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','border-top-width','border-right-width','border-bottom-width','border-left-width','border-top-style','border-right-style','border-bottom-style','border-left-style','border-collapse','border-spacing','table-layout','box-sizing'];
+      for(const shell of root.querySelectorAll('.allpa-report-shell-v2')){
+        for(const el of [shell,...shell.querySelectorAll('*')]){
+          const cs=getComputedStyle(el);const vals=props.map(k=>cs.getPropertyValue(k));
+          props.forEach((k,i)=>{if(vals[i])el.style.setProperty(k,vals[i],'important');});
+        }
+      }
+      for(const page of root.querySelectorAll('.allpa-print-page-v2')){
+        const content=page.querySelector('.allpa-print-page-content-v2'),shell=page.querySelector('.allpa-report-shell-v2');
+        if(!fitsPageV2({content,shell}))throw new Error('Una página excede el área imprimible. Se canceló el PDF para evitar cortar información.');
+      }
+      // Comparar por celda (dos columnas pueden continuar simultáneamente) y por sección.
+      const canonical=t=>String(t||'').replace(/\s/gu,'');
+      const shells=[...root.querySelectorAll('.allpa-report-shell-v2')];
+      const withoutFlow=el=>{const c=el.cloneNode(true);c.querySelectorAll('table[data-allpa-flow-table]').forEach(t=>t.remove());return canonical(c.textContent);};
+      if(withoutFlow(source)!==shells.map(withoutFlow).join(''))throw new Error('El texto de las secciones paginadas no coincide con el original. Impresión cancelada.');
+      for(const t of trackedTables){
+        const printed=[...root.querySelectorAll('table[data-allpa-flow-table]')].filter(x=>x.dataset.allpaFlowTable===t.dataset.allpaFlowTable);
+        const heads=x=>[...x.querySelectorAll(':scope > thead,:scope > caption,:scope > tfoot')].map(e=>canonical(e.textContent)).join('');
+        if(heads(t)!==printed.map(heads).join(''))throw new Error('La cabecera o pie de una tabla se alteró. Impresión cancelada.');
+        const sourceRows=tableRowsV2(t),outRows=printed.flatMap(tableRowsV2);
+        const ids=outRows.map(r=>r.dataset.allpaFlowRow);
+        if([...new Set(ids)].join('|')!==sourceRows.map(r=>r.dataset.allpaFlowRow).join('|'))throw new Error('Se alteró el orden o número de observaciones. Impresión cancelada.');
+        for(const row of sourceRows){
+          const parts=outRows.filter(r=>r.dataset.allpaFlowRow===row.dataset.allpaFlowRow);
+          for(let i=0;i<row.cells.length;i++){
+            if(row.cells[i].textContent!==parts.map(r=>r.cells[i]?.textContent||'').join(''))throw new Error('La información de una celda no coincide con el original. Impresión cancelada.');
+          }
+        }
+      }
+    }
     return root;
   }
 
@@ -38080,6 +38140,8 @@ async function printCurrent(){
     if(typeof showTab==='function')showTab('tab-vista');
 
     if(typeof window.buildPagesV2==='function'){
+      if(typeof aplicarBordesImpresionV119U==='function')aplicarBordesImpresionV119U();
+      if(typeof ajustarTablaSustentoV119V==='function')ajustarTablaSustentoV119V(document.getElementById('report'));
       await window.buildPagesV2();
       document.body.classList.add('allpa-print-pages-active-v2');
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -47429,6 +47491,19 @@ setInterval(boot,1500);
 .allpa-print-page-content-v2 table.tech-note-table td,.allpa-print-page-content-v2 table.criterio-simple-v55 td{overflow-wrap:anywhere;word-break:normal}
 .allpa-print-page-content-v2 tr.allpa-row-continuation-v22>td{border-top:0!important}
 .allpa-print-page-content-v2 tr.allpa-row-continues-v22>td{border-bottom:0!important}
+</style>
+<style id="allpa-observaciones-paginacion-v23">
+#allpaPrintPagesV2 .report-observaciones table.criterio-simple-v55,
+#allpaPrintPagesV2 .report-observaciones table.tech-note-table{table-layout:fixed!important;width:100%!important;max-width:100%!important;border-collapse:separate!important;border-spacing:0!important}
+#allpaPrintPagesV2 .report-observaciones table.criterio-simple-v55 :is(td,th):nth-child(1){width:7%!important;min-width:0!important;max-width:none!important}
+#allpaPrintPagesV2 .report-observaciones table.criterio-simple-v55 :is(td,th):nth-child(2),
+#allpaPrintPagesV2 .report-observaciones table.criterio-simple-v55 :is(td,th):nth-child(3){width:46.5%!important;min-width:0!important;max-width:none!important}
+#allpaPrintPagesV2 .report-observaciones table.tech-note-table col:first-child,
+#allpaPrintPagesV2 .report-observaciones table.tech-note-table :is(td,th):first-child:not([colspan]){width:14mm!important;min-width:14mm!important;max-width:14mm!important}
+#allpaPrintPagesV2 .report-observaciones table.tech-note-table :is(td,th):nth-child(2){width:auto!important;min-width:0!important;max-width:none!important}
+#allpaPrintPagesV2 .report-observaciones :is(td,th){height:auto!important;max-height:none!important;overflow:visible!important;overflow-wrap:anywhere!important;word-break:normal!important}
+#allpaPrintPagesV2 .report-observaciones .allpa-row-continuation-v22>td{border-top-width:0!important}
+#allpaPrintPagesV2 .report-observaciones .allpa-row-continues-v22>td{border-bottom-width:0!important}
 </style>
 </body>
 </html>
