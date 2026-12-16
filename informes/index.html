@@ -25761,17 +25761,20 @@ window.addEventListener('load',()=>{
 
 .report .sustento-img-gallery-v113.sustento-img-count-1-v119v img,
 #report .sustento-img-gallery-v113.sustento-img-count-1-v119v img{
-  max-height:460px!important;
-  width:100%!important;
+  width:auto!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:45mm!important;
   justify-self:center!important;
 }
 
 /* Dos o más: dos por fila. Tres queda en dos filas automáticamente. */
 .report .sustento-img-gallery-v113 img,
 #report .sustento-img-gallery-v113 img{
-  width:100%!important;
+  width:auto!important;
   max-width:100%!important;
-  max-height:260px!important;
+  height:auto!important;
+  max-height:45mm!important;
   object-fit:contain!important;
   display:block!important;
   border:1px solid #cbd5e1!important;
@@ -25814,12 +25817,18 @@ window.addEventListener('load',()=>{
 
   .report .sustento-img-gallery-v113.sustento-img-count-1-v119v img,
   #report .sustento-img-gallery-v113.sustento-img-count-1-v119v img{
-    max-height:390px!important;
+    width:auto!important;
+    max-width:100%!important;
+    height:auto!important;
+    max-height:45mm!important;
   }
 
   .report .sustento-img-gallery-v113 img,
   #report .sustento-img-gallery-v113 img{
-    max-height:230px!important;
+    width:auto!important;
+    max-width:100%!important;
+    height:auto!important;
+    max-height:45mm!important;
   }
 }
 </style>
@@ -47950,6 +47959,24 @@ setInterval(boot,1500);
 #allpaPrintPagesV2 .report-observaciones table.tech-note-table{
   margin-top:4px!important;
   margin-bottom:4px!important;
+}
+</style>
+
+
+<style id="allpa-sustento-img-45mm-v25">
+/* Tamaño institucional de evidencias del Sustento Técnico.
+   Evita que reglas posteriores vuelvan a ampliar las imágenes. */
+#report .sustento-img-gallery-v113 img,
+.report .sustento-img-gallery-v113 img,
+#allpaPrintPagesV2 .sustento-img-gallery-v113 img,
+#allpaPrintPagesV2 .sustento-img-v55{
+  width:auto!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:45mm!important;
+  object-fit:contain!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
 }
 </style>
 
