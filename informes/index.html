@@ -32395,7 +32395,7 @@ textarea.evidencia-text,
 </script>
 
 
-<script id="allpa-paginador-a4-v2">
+<script id="allpa-paginador-a4-v2" data-version="2.3-observaciones-sin-bloqueo">
 (function(){
   /* ==========================================================
      PAGINADOR A4 V2
@@ -32484,6 +32484,60 @@ textarea.evidencia-text,
     return c;
   }
 
+  function splitWholeTextV23(el,ctx){
+    const points=cellPointsV22(el);
+    const last=points.length-1;
+
+    if(last<=0){
+      ctx.shell.appendChild(cloneWithoutIdV2(el));
+      return;
+    }
+
+    let pos=0;
+    let continuation=false;
+    let guard=0;
+
+    while(pos<last){
+      if(++guard>last+20) throw new Error('No se pudo dividir un bloque de texto largo sin perder información.');
+
+      let lo=pos+1,hi=last,best=pos;
+
+      while(lo<=hi){
+        const mid=Math.floor((lo+hi)/2);
+        const part=rangeCellV22(el,points,pos,mid);
+        if(continuation) part.classList.add('allpa-text-continuation-v23');
+        ctx.shell.appendChild(part);
+        const ok=fitsPageV2(ctx.pageObj);
+        part.remove();
+
+        if(ok){ best=mid; lo=mid+1; }
+        else hi=mid-1;
+      }
+
+      if(best===pos){
+        /* Si la hoja ya tiene contenido, continuar en una nueva. */
+        if(String(ctx.shell.textContent||'').trim() || ctx.shell.querySelector('table,img,svg,canvas')){
+          ctx.newPage();
+          continuation=true;
+          continue;
+        }
+
+        /* Una palabra excepcionalmente larga no debe perderse. */
+        best=Math.min(last,pos+1);
+      }
+
+      const part=rangeCellV22(el,points,pos,best);
+      if(continuation) part.classList.add('allpa-text-continuation-v23');
+      ctx.shell.appendChild(part);
+      pos=best;
+
+      if(pos<last){
+        ctx.newPage();
+        continuation=true;
+      }
+    }
+  }
+
   function addWholeBlockV2(el,ctx){
     const clone=cloneWithoutIdV2(el);
     ctx.shell.appendChild(clone);
@@ -32493,6 +32547,28 @@ textarea.evidencia-text,
     clone.remove();
     ctx.newPage();
     ctx.shell.appendChild(clone);
+
+    if(fitsPageV2(ctx.pageObj)) return;
+
+    /* V2.3: un párrafo/div excepcionalmente largo ya no se conserva como
+       bloque indivisible. Se divide por rangos DOM, preservando el texto y
+       los estilos inline/strong/em existentes. */
+    clone.remove();
+    const tag=String(el.tagName||'').toLowerCase();
+    if(['p','div','section','article','span','blockquote'].includes(tag) && !el.querySelector('table,img,svg,canvas')){
+      splitWholeTextV23(el,ctx);
+      return;
+    }
+
+    /* Elementos gráficos: reducirlos únicamente si son más altos que el área
+       útil. Nunca se elimina el contenido. */
+    const safe=cloneWithoutIdV2(el);
+    [...safe.querySelectorAll('img')].forEach(img=>{
+      img.style.setProperty('max-height',Math.max(80,ctx.pageObj.content.clientHeight-20)+'px','important');
+      img.style.setProperty('max-width','100%','important');
+      img.style.setProperty('object-fit','contain','important');
+    });
+    ctx.shell.appendChild(safe);
   }
 
   function tableRowsV2(table){
@@ -32647,6 +32723,105 @@ textarea.evidencia-text,
     if(frag && !frag.tbody.children.length)frag.table.remove();
   }
 
+  function splitGenericRowV23(row,table,ctx,includeHeader){
+    const cells=[...row.cells];
+    if(!cells.length){
+      addWholeBlockV2(row,ctx);
+      return;
+    }
+
+    /* Filas de evidencia: conservar la imagen completa y escalarla para que
+       entre dentro del área útil. */
+    if(row.querySelector('img,svg,canvas')){
+      let frag=buildTableFragmentV2(table,includeHeader);
+      ctx.shell.appendChild(frag.table);
+      let tr=cloneWithoutIdV2(row);
+      frag.tbody.appendChild(tr);
+
+      if(!fitsPageV2(ctx.pageObj)){
+        frag.table.remove();
+        ctx.newPage();
+        frag=buildTableFragmentV2(table,includeHeader);
+        ctx.shell.appendChild(frag.table);
+        tr=cloneWithoutIdV2(row);
+        frag.tbody.appendChild(tr);
+      }
+
+      const imgs=[...tr.querySelectorAll('img')];
+      imgs.forEach(img=>{
+        img.style.setProperty('max-height',Math.max(70,Math.floor(ctx.pageObj.content.clientHeight/(imgs.length||1))-70)+'px','important');
+        img.style.setProperty('max-width','100%','important');
+        img.style.setProperty('object-fit','contain','important');
+      });
+      return;
+    }
+
+    const points=cells.map(cellPointsV22);
+    const last=points.map(p=>p.length-1);
+    const pos=last.map(()=>0);
+    let first=true;
+    let attempts=0;
+
+    while(pos.some((v,i)=>v<last[i])){
+      if(++attempts>last.reduce((a,b)=>a+b,0)+30){
+        throw new Error('No se pudo dividir una fila larga sin perder información.');
+      }
+
+      let frag=buildTableFragmentV2(table,includeHeader&&first);
+      ctx.shell.appendChild(frag.table);
+
+      if(!fitsPageV2(ctx.pageObj)){
+        frag.table.remove();
+        ctx.newPage();
+        frag=buildTableFragmentV2(table,includeHeader&&first);
+        ctx.shell.appendChild(frag.table);
+      }
+
+      const tr=row.cloneNode(false);
+      tr.removeAttribute('id');
+      if(!first) tr.classList.add('allpa-row-continuation-v23');
+      const ends=pos.slice();
+
+      function draw(){
+        tr.replaceChildren(...cells.map((cell,i)=>rangeCellV22(cell,points[i],pos[i],ends[i])));
+      }
+
+      /* Buscar por celda el mayor prefijo que cabe en la hoja actual. */
+      for(let i=0;i<cells.length;i++){
+        if(pos[i]>=last[i]) continue;
+        let lo=pos[i],hi=last[i],best=pos[i];
+        while(lo<hi){
+          const mid=Math.ceil((lo+hi)/2);
+          ends[i]=mid;
+          draw();
+          frag.tbody.appendChild(tr);
+          const ok=fitsPageV2(ctx.pageObj);
+          tr.remove();
+          if(ok){best=mid;lo=mid;}else hi=mid-1;
+        }
+        ends[i]=Math.max(best,pos[i]);
+      }
+
+      draw();
+      frag.tbody.appendChild(tr);
+
+      if(!fitsPageV2(ctx.pageObj) || !ends.some((v,i)=>v>pos[i])){
+        tr.remove();
+        frag.table.remove();
+        ctx.newPage();
+        continue;
+      }
+
+      for(let i=0;i<pos.length;i++) pos[i]=ends[i];
+      first=false;
+
+      if(pos.some((v,i)=>v<last[i])){
+        tr.classList.add('allpa-row-continues-v23');
+        ctx.newPage();
+      }
+    }
+  }
+
   function addTableV2(table,ctx){
     if(flowTableV22(table)){addFlowTableV22(table,ctx);return;}
     const rows=tableRowsV2(table);
@@ -32660,14 +32835,9 @@ textarea.evidencia-text,
     let i=0;
 
     while(i<rows.length){
-      /* IMPORTANTE:
-         se comienza siempre en el espacio restante de la página actual.
-         No se prueba la tabla completa como bloque indivisible. */
       let frag=buildTableFragmentV2(table,firstFragment);
       ctx.shell.appendChild(frag.table);
 
-      /* Si ni siquiera el encabezado del primer fragmento cabe,
-         entonces sí pasamos el fragmento a la siguiente página. */
       if(!fitsPageV2(ctx.pageObj)){
         frag.table.remove();
         ctx.newPage();
@@ -32676,78 +32846,79 @@ textarea.evidencia-text,
       }
 
       let accepted=0;
+      let usedSplitter=false;
 
       while(i<rows.length){
-        const end=rowGroupEndV2(rows,i);
+        const groupEnd=rowGroupEndV2(rows,i);
         const clones=[];
-
-        for(let j=i;j<=end;j++){
+        for(let j=i;j<=groupEnd;j++){
           const rc=cloneWithoutIdV2(rows[j]);
           frag.tbody.appendChild(rc);
           clones.push(rc);
         }
 
         if(fitsPageV2(ctx.pageObj)){
-          accepted += clones.length;
-          i=end+1;
+          accepted+=clones.length;
+          i=groupEnd+1;
           continue;
         }
 
-        /* El grupo recién agregado ya no cabe. */
         clones.forEach(r=>r.remove());
+        if(accepted>0) break;
 
-        if(accepted>0){
-          /* Ya aprovechamos todo el espacio útil posible de esta hoja. */
-          break;
-        }
-
-        /* Si el primer grupo no cabe porque la página ya está casi llena,
-           conservar la tabla para la página siguiente.
-
-           FIX V2.1 (03-12-2026): cuando esta iteración ya comenzó en una
-           página recién creada y vacía, el código anterior volvía a llamar
-           ctx.newPage() y dejaba esa página intermedia completamente en
-           blanco. Antes de crear la página de destino, descartamos la hoja
-           actual únicamente si, tras retirar el fragmento, no contiene
-           ningún contenido real. */
+        /* Probar el grupo solo en una página nueva antes de decidir que es
+           realmente demasiado alto. */
         frag.table.remove();
-
         const pageToDiscard=ctx.pageObj?.page;
         const shellToCheck=ctx.shell;
         const pageIsEmpty=!!(
-          pageToDiscard &&
-          shellToCheck &&
+          pageToDiscard && shellToCheck &&
           !String(shellToCheck.textContent||'').trim() &&
-          !shellToCheck.querySelector('table,img,svg,canvas')
+          !shellToCheck.querySelector('img,svg,canvas')
         );
-
-        if(pageIsEmpty){
-          pageToDiscard.remove();
-        }
+        if(pageIsEmpty) pageToDiscard.remove();
 
         ctx.newPage();
         frag=buildTableFragmentV2(table,firstFragment);
         ctx.shell.appendChild(frag.table);
 
-        for(let j=i;j<=end;j++){
+        const fresh=[];
+        for(let j=i;j<=groupEnd;j++){
           const rc=cloneWithoutIdV2(rows[j]);
           frag.tbody.appendChild(rc);
-          clones.push(rc);
+          fresh.push(rc);
         }
 
-        /* Si el grupo por sí solo supera una hoja, se conserva para evitar
-           pérdida de contenido/bucle infinito. */
-        accepted += (end-i+1);
-        i=end+1;
+        if(fitsPageV2(ctx.pageObj)){
+          accepted+=fresh.length;
+          i=groupEnd+1;
+          continue;
+        }
+
+        fresh.forEach(r=>r.remove());
+        frag.table.remove();
+
+        /* V2.3: si una fila/grupo por sí solo excede la hoja, dividir su
+           contenido. El código anterior lo conservaba completo y la
+           validación final bloqueaba el PDF. */
+        for(let j=i;j<=groupEnd;j++){
+          splitGenericRowV23(rows[j],table,ctx,firstFragment&&j===i);
+          if(j<groupEnd) ctx.newPage();
+        }
+        i=groupEnd+1;
+        firstFragment=false;
+        usedSplitter=true;
+        break;
       }
 
-      /* Pie de tabla solo al terminar la última parte. */
+      if(usedSplitter){
+        if(i<rows.length) ctx.newPage();
+        continue;
+      }
+
       if(frag.tfoot && i>=rows.length){
         const foot=frag.tfoot.cloneNode(true);
         frag.table.appendChild(foot);
-
-        /* Si el tfoot provoca overflow, dejarlo en una nueva página,
-           sin repetir encabezado. */
         if(!fitsPageV2(ctx.pageObj)){
           foot.remove();
           ctx.newPage();
@@ -32758,10 +32929,7 @@ textarea.evidencia-text,
       }
 
       firstFragment=false;
-
-      if(i<rows.length){
-        ctx.newPage();
-      }
+      if(i<rows.length) ctx.newPage();
     }
   }
 
@@ -32776,7 +32944,6 @@ textarea.evidencia-text,
     let shell=makeShellV2(list);
     ctx.shell.appendChild(shell);
 
-    /* Si la envolvente vacía ya no entra, comenzar en nueva hoja. */
     if(!fitsPageV2(ctx.pageObj)){
       shell.remove();
       ctx.newPage();
@@ -32787,21 +32954,41 @@ textarea.evidencia-text,
     for(const item of items){
       const li=cloneWithoutIdV2(item);
       shell.appendChild(li);
-
-      if(fitsPageV2(ctx.pageObj)){
-        continue;
-      }
+      if(fitsPageV2(ctx.pageObj)) continue;
 
       li.remove();
-
-      /* Si ya había otros LI en esta hoja, continuar la misma lista
-         en una nueva hoja sin repetir ningún título. */
       ctx.newPage();
       shell=makeShellV2(list);
       ctx.shell.appendChild(shell);
       shell.appendChild(li);
 
-      /* Un LI excepcionalmente alto se conserva completo para no perderlo. */
+      if(fitsPageV2(ctx.pageObj)) continue;
+
+      /* V2.3: LI excepcionalmente largo. */
+      li.remove();
+      const points=cellPointsV22(item);
+      const last=points.length-1;
+      let pos=0,continuation=false,guard=0;
+
+      while(pos<last){
+        if(++guard>last+20) throw new Error('No se pudo dividir un elemento de lista largo.');
+        let lo=pos+1,hi=last,best=pos;
+        while(lo<=hi){
+          const mid=Math.floor((lo+hi)/2);
+          const part=rangeCellV22(item,points,pos,mid);
+          if(continuation) part.style.listStyle='none';
+          shell.appendChild(part);
+          const ok=fitsPageV2(ctx.pageObj);
+          part.remove();
+          if(ok){best=mid;lo=mid+1;}else hi=mid-1;
+        }
+        if(best===pos){ctx.newPage();shell=makeShellV2(list);ctx.shell.appendChild(shell);continuation=true;continue;}
+        const part=rangeCellV22(item,points,pos,best);
+        if(continuation) part.style.listStyle='none';
+        shell.appendChild(part);
+        pos=best;
+        if(pos<last){ctx.newPage();shell=makeShellV2(list);ctx.shell.appendChild(shell);continuation=true;}
+      }
     }
   }
 
@@ -33079,22 +33266,64 @@ textarea.evidencia-text,
   }
 
   function removeEmptyPagesV2(root){
-    /* FIX V2.1 (03-12-2026): limpiar páginas vacías en cualquier posición,
-       no únicamente al final. Esto actúa como segunda barrera ante saltos
-       dobles producidos por bloques o filas que exceden la medición útil. */
+    /* V2.3: limpiar páginas realmente vacías en cualquier posición. Una
+       tabla sin filas de contenido no cuenta como contenido útil. */
     const pages=[...root.querySelectorAll('.allpa-print-page-v2')];
 
     pages.forEach(page=>{
       const shell=page.querySelector('.allpa-report-shell-v2');
       if(!shell) return;
 
-      const hasText=String(shell.textContent||'').trim();
-      const hasRich=shell.querySelector('table,img,svg,canvas');
+      const probe=shell.cloneNode(true);
+      probe.querySelectorAll('thead,caption').forEach(x=>x.remove());
+      probe.querySelectorAll('table').forEach(t=>{
+        const meaningful=t.querySelector('tbody > tr > td:not(:empty),tbody > tr > th:not(:empty),img,svg,canvas');
+        if(!meaningful) t.remove();
+      });
+
+      const hasText=String(probe.textContent||'').replace(/\u00a0/g,' ').trim();
+      const hasRich=probe.querySelector('img,svg,canvas');
 
       if(!hasText && !hasRich){
         page.remove();
       }
     });
+  }
+
+  function rebalanceOverflowV23(root,sourceReport){
+    /* Después de cargar fuentes/imágenes puede variar 1–2 líneas. Mover el
+       último bloque a la hoja siguiente antes de bloquear la impresión. */
+    for(let guard=0;guard<120;guard++){
+      let changed=false;
+      const pages=[...root.querySelectorAll('.allpa-print-page-v2')];
+
+      for(let i=0;i<pages.length;i++){
+        const page=pages[i];
+        const content=page.querySelector('.allpa-print-page-content-v2');
+        const shell=page.querySelector('.allpa-report-shell-v2');
+        if(!content||!shell||fitsPageV2({content,shell})) continue;
+
+        const last=shell.lastElementChild;
+        if(!last) continue;
+
+        let next=pages[i+1];
+        if(!next){
+          next=createPageV2(root,usaFondoV2(),sourceReport).page;
+        }
+        const nextShell=next.querySelector('.allpa-report-shell-v2');
+        if(!nextShell) continue;
+
+        /* No mover indefinidamente un elemento que por sí solo sea más alto
+           que una hoja; ese caso debe ser resuelto por los splitters. */
+        const wasOnly=shell.children.length===1;
+        nextShell.insertBefore(last,nextShell.firstChild);
+        changed=true;
+        if(wasOnly) page.remove();
+      }
+
+      removeEmptyPagesV2(root);
+      if(!changed) break;
+    }
   }
 
   async function buildPagesV2(){
@@ -33195,6 +33424,9 @@ textarea.evidencia-text,
       )
     );
 
+    rebalanceOverflowV23(root,report);
+    removeEmptyPagesV2(root);
+
     if(report.classList.contains('report-observaciones')){
       // Congelar solo geometría y tipografía del DOM de impresión, no la vista ni el formulario.
       const props=['font-family','font-size','font-weight','font-style','line-height','letter-spacing','word-spacing','white-space','word-break','overflow-wrap','text-transform','text-align','vertical-align','margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','border-top-width','border-right-width','border-bottom-width','border-left-width','border-top-style','border-right-style','border-bottom-style','border-left-style','border-collapse','border-spacing','table-layout','box-sizing'];
@@ -33204,9 +33436,11 @@ textarea.evidencia-text,
           props.forEach((k,i)=>{if(vals[i])el.style.setProperty(k,vals[i],'important');});
         }
       }
+      rebalanceOverflowV23(root,report);
+      removeEmptyPagesV2(root);
       for(const page of root.querySelectorAll('.allpa-print-page-v2')){
         const content=page.querySelector('.allpa-print-page-content-v2'),shell=page.querySelector('.allpa-report-shell-v2');
-        if(!fitsPageV2({content,shell}))throw new Error('Una página excede el área imprimible. Se canceló el PDF para evitar cortar información.');
+        if(!fitsPageV2({content,shell}))throw new Error('Existe un elemento gráfico que supera físicamente el área A4. Revise únicamente imágenes o anexos de tamaño excepcional.');
       }
       // Comparar por celda (dos columnas pueden continuar simultáneamente) y por sección.
       const canonical=t=>String(t||'').replace(/\s/gu,'');
@@ -47504,6 +47738,25 @@ setInterval(boot,1500);
 #allpaPrintPagesV2 .report-observaciones :is(td,th){height:auto!important;max-height:none!important;overflow:visible!important;overflow-wrap:anywhere!important;word-break:normal!important}
 #allpaPrintPagesV2 .report-observaciones .allpa-row-continuation-v22>td{border-top-width:0!important}
 #allpaPrintPagesV2 .report-observaciones .allpa-row-continues-v22>td{border-bottom-width:0!important}
+</style>
+
+<style id="allpa-observaciones-paginacion-v23-fix">
+/* V2.3 — Observaciones Obra Mayor + Anteproyecto
+   Las filas normales permanecen completas. Los fragmentos creados por el
+   paginador pueden continuar en la siguiente hoja sin cortar información. */
+#allpaPrintPagesV2 .allpa-row-continuation-v22 > td,
+#allpaPrintPagesV2 .allpa-row-continuation-v23 > td{border-top-width:0!important}
+#allpaPrintPagesV2 .allpa-row-continues-v22 > td,
+#allpaPrintPagesV2 .allpa-row-continues-v23 > td{border-bottom-width:0!important}
+#allpaPrintPagesV2 .allpa-text-continuation-v23{margin-top:0!important}
+@media print{
+  body.allpa-print-pages-active-v2 #allpaPrintPagesV2 tr.allpa-row-continuation-v22,
+  body.allpa-print-pages-active-v2 #allpaPrintPagesV2 tr.allpa-row-continues-v22,
+  body.allpa-print-pages-active-v2 #allpaPrintPagesV2 tr.allpa-row-continuation-v23,
+  body.allpa-print-pages-active-v2 #allpaPrintPagesV2 tr.allpa-row-continues-v23{
+    break-inside:auto!important;page-break-inside:auto!important;
+  }
+}
 </style>
 </body>
 </html>
