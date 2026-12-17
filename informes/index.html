@@ -32404,7 +32404,7 @@ textarea.evidencia-text,
 </script>
 
 
-<script id="allpa-paginador-a4-v2" data-version="2.6-observaciones-sin-limite-texto">
+<script id="allpa-paginador-a4-v2" data-version="2.7-criterio-tecnico-filas">
 (function(){
   /* ==========================================================
      PAGINADOR A4 V2
@@ -33513,9 +33513,74 @@ textarea.evidencia-text,
   }
 
   function rebalanceOverflowV23(root,sourceReport){
-    /* Después de cargar fuentes/imágenes puede variar 1–2 líneas. Mover el
-       último bloque a la hoja siguiente antes de bloquear la impresión. */
-    for(let guard=0;guard<120;guard++){
+    /* V2.7:
+       Después de cargar fuentes/imágenes puede variar la altura final.
+       En tablas de Observaciones NO mover la tabla completa: mover solo
+       las últimas filas necesarias a la página siguiente. */
+
+    function trackedFlowTableV27(table){
+      return !!(
+        table &&
+        table.matches?.('table.tech-note-table,table.criterio-simple-v55,table[data-allpa-flow-table]')
+      );
+    }
+
+    function lastFlowTableWithRowsV27(shell){
+      const tables=[...shell.querySelectorAll(
+        'table[data-allpa-flow-table],table.tech-note-table,table.criterio-simple-v55'
+      )];
+
+      for(let i=tables.length-1;i>=0;i--){
+        const tbody=tables[i].querySelector(':scope > tbody');
+        if(tbody && tbody.rows.length) return tables[i];
+      }
+      return null;
+    }
+
+    function continuationTableV27(sourceTable,nextShell){
+      const key=String(sourceTable.dataset.allpaFlowTable||'');
+      let existing=null;
+
+      if(key){
+        existing=[...nextShell.querySelectorAll('table[data-allpa-flow-table]')]
+          .find(t=>String(t.dataset.allpaFlowTable||'')===key) || null;
+      }
+
+      if(existing){
+        let tbody=existing.querySelector(':scope > tbody');
+        if(!tbody){
+          tbody=document.createElement('tbody');
+          existing.appendChild(tbody);
+        }
+        return {table:existing,tbody};
+      }
+
+      const table=sourceTable.cloneNode(false);
+      table.removeAttribute('id');
+
+      /* La cabecera pertenece únicamente al primer fragmento para conservar
+         la validación de integridad actual. La continuación conserva anchos. */
+      const colgroup=sourceTable.querySelector(':scope > colgroup');
+      if(colgroup) table.appendChild(colgroup.cloneNode(true));
+
+      const tbody=document.createElement('tbody');
+      table.appendChild(tbody);
+
+      nextShell.insertBefore(table,nextShell.firstChild);
+      return {table,tbody};
+    }
+
+    function cleanupEmptyWrappersV27(shell){
+      if(!shell) return;
+
+      [...shell.querySelectorAll('div,section,article,fieldset')].reverse().forEach(el=>{
+        if(el.querySelector('table,img,svg,canvas')) return;
+        if(String(el.textContent||'').replace(/\u00a0/g,' ').trim()) return;
+        if(!el.children.length) el.remove();
+      });
+    }
+
+    for(let guard=0;guard<400;guard++){
       let changed=false;
       const pages=[...root.querySelectorAll('.allpa-print-page-v2')];
 
@@ -33523,23 +33588,49 @@ textarea.evidencia-text,
         const page=pages[i];
         const content=page.querySelector('.allpa-print-page-content-v2');
         const shell=page.querySelector('.allpa-report-shell-v2');
-        if(!content||!shell||fitsPageV2({content,shell})) continue;
 
-        const last=shell.lastElementChild;
-        if(!last) continue;
+        if(!content || !shell || fitsPageV2({content,shell})) continue;
 
         let next=pages[i+1];
         if(!next){
           next=createPageV2(root,usaFondoV2(),sourceReport).page;
         }
+
         const nextShell=next.querySelector('.allpa-report-shell-v2');
         if(!nextShell) continue;
 
-        /* No mover indefinidamente un elemento que por sí solo sea más alto
-           que una hoja; ese caso debe ser resuelto por los splitters. */
+        const flowTable=lastFlowTableWithRowsV27(shell);
+
+        if(flowTable && trackedFlowTableV27(flowTable)){
+          const tbody=flowTable.querySelector(':scope > tbody');
+          const row=tbody?.lastElementChild;
+
+          if(row){
+            const target=continuationTableV27(flowTable,nextShell);
+
+            /* Se mueve solamente la última fila. Si la página sigue
+               excedida, la siguiente iteración moverá otra fila. */
+            target.tbody.insertBefore(row,target.tbody.firstChild);
+
+            if(!tbody.children.length){
+              flowTable.remove();
+              cleanupEmptyWrappersV27(shell);
+            }
+
+            changed=true;
+            continue;
+          }
+        }
+
+        /* Para bloques que no son las tablas de observaciones se conserva
+           el comportamiento histórico de mover el último bloque. */
+        const last=shell.lastElementChild;
+        if(!last) continue;
+
         const wasOnly=shell.children.length===1;
         nextShell.insertBefore(last,nextShell.firstChild);
         changed=true;
+
         if(wasOnly) page.remove();
       }
 
@@ -33547,7 +33638,6 @@ textarea.evidencia-text,
       if(!changed) break;
     }
   }
-
   async function buildPagesV2(){
     const report=document.getElementById('report') || document.querySelector('.report');
 
@@ -48014,6 +48104,19 @@ setInterval(boot,1500);
   object-fit:contain!important;
   margin-left:auto!important;
   margin-right:auto!important;
+}
+</style>
+
+
+<style id="allpa-criterio-pagina-actual-v27">
+/* Criterio Técnico y Sustento Técnico deben comenzar en el espacio
+   disponible de la página actual. El paginador decide fila por fila. */
+#allpaPrintPagesV2 table.criterio-simple-v55,
+#allpaPrintPagesV2 table.tech-note-table{
+  break-inside:auto!important;
+  page-break-inside:auto!important;
+  margin-top:4px!important;
+  margin-bottom:4px!important;
 }
 </style>
 
