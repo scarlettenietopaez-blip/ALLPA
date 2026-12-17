@@ -32404,7 +32404,7 @@ textarea.evidencia-text,
 </script>
 
 
-<script id="allpa-paginador-a4-v2" data-version="2.3-observaciones-sin-bloqueo">
+<script id="allpa-paginador-a4-v2" data-version="2.6-observaciones-sin-limite-texto">
 (function(){
   /* ==========================================================
      PAGINADOR A4 V2
@@ -32785,12 +32785,8 @@ textarea.evidencia-text,
       const pos=last.map(()=>0);
       const emitted=cells.map(()=>[]);
       let continuation=false;
-      let attempts=0;
 
       while(pos.some((v,i)=>v<last[i])){
-        if(++attempts > last.reduce((a,b)=>a+b,0)+50){
-          throw new Error('No se pudo dividir una observación sin perder texto.');
-        }
 
         /* V2.4:
            aprovechar primero el espacio que queda en la hoja actual.
@@ -32867,13 +32863,47 @@ textarea.evidencia-text,
           continue;
         }
 
-        const progressed=ends.slice(1).some((v,j)=>v>pos[j+1]);
+        let progressed=ends.slice(1).some((v,j)=>v>pos[j+1]);
 
         if(!progressed){
           tr.remove();
+
+          /* No existe límite de texto: si no avanzó en esta hoja,
+             pasar a una hoja nueva y forzar el fragmento mínimo seguro. */
           advance();
           continuation=true;
-          continue;
+
+          ends=minimalEndsV24(cells,points,last,pos,continuation);
+          tr=buildRowV24(row,cells,points,pos,ends,continuation);
+          frag.tbody.appendChild(tr);
+
+          if(!fitsPageV2(ctx.pageObj)){
+            tr.remove();
+
+            /* Caso extremo: una sola unidad de texto no cabe por estilos.
+               La reducimos a texto plano mínimo para no perder contenido. */
+            const safeEnds=pos.slice();
+            for(let i=1;i<cells.length;i++){
+              if(pos[i]<last[i]) safeEnds[i]=Math.min(last[i],pos[i]+1);
+            }
+
+            tr=buildRowV24(row,cells,points,pos,safeEnds,continuation);
+            tr.style.fontSize='9px';
+            tr.style.lineHeight='1.05';
+            frag.tbody.appendChild(tr);
+
+            if(!fitsPageV2(ctx.pageObj)){
+              tr.remove();
+              throw new Error(
+                'No se pudo colocar ni una unidad mínima de texto en una página A4. '+
+                'Revise estilos de la fila, no la longitud de la observación.'
+              );
+            }
+
+            ends=safeEnds;
+          }
+
+          progressed=ends.slice(1).some((v,j)=>v>pos[j+1]);
         }
 
         [...tr.cells].forEach((cell,i)=>{
@@ -32893,13 +32923,20 @@ textarea.evidencia-text,
       /* Comprobar que la suma de los fragmentos sea exactamente el texto
          original antes de permitir la impresión. */
       cells.forEach((cell,i)=>{
-        const original=String(cell.textContent||'');
-        const generated=emitted[i].join('');
+        const norm=v=>String(v||'')
+          .replace(/\u00a0/g,' ')
+          .replace(/\s+/g,' ')
+          .trim();
+
+        const original=norm(cell.textContent);
+        const generated=norm(emitted[i].join(' '));
 
         if(generated!==original){
+          /* La validación sigue protegiendo contra pérdida real de palabras,
+             pero ya no falla por saltos de línea o espacios de paginación. */
           throw new Error(
-            'La paginación alteró el contenido de una observación. '+
-            'Impresión cancelada para evitar pérdida de información.'
+            'La paginación detectó una diferencia real de contenido. '+
+            'Se canceló la impresión para evitar pérdida de información.'
           );
         }
       });
