@@ -32446,7 +32446,7 @@ textarea.evidencia-text,
 </script>
 
 
-<script id="allpa-paginador-a4-v2" data-version="2.8-pdf-rendimiento">
+<script id="allpa-paginador-a4-v2" data-version="2.9-fix-bucle-nro">
 (function(){
   /* ==========================================================
      PAGINADOR A4 V2
@@ -32732,13 +32732,7 @@ textarea.evidencia-text,
     function minimalEndsV24(cells,points,last,pos,continuation){
       const ends=pos.slice();
 
-      for(let i=0;i<cells.length;i++){
-        if(i===0){
-          /* El número aparece únicamente en el primer fragmento. */
-          ends[i]=continuation ? pos[i] : last[i];
-          continue;
-        }
-
+      for(let i=1;i<cells.length;i++){
         if(pos[i] < last[i]){
           /* Probar primero una unidad mínima de texto en el espacio
              que queda de la página actual. */
@@ -32756,12 +32750,19 @@ textarea.evidencia-text,
       if(continuation) tr.classList.add('allpa-row-continuation-v22');
 
       const fragmentCells=cells.map((cell,i)=>{
-        if(i===0 && continuation){
-          const empty=cell.cloneNode(false);
-          empty.removeAttribute('id');
-          empty.innerHTML='';
-          return empty;
+        if(i===0){
+          const nroCell=cell.cloneNode(false);
+          nroCell.removeAttribute('id');
+
+          if(continuation){
+            nroCell.innerHTML='';
+          }else{
+            nroCell.innerHTML=cell.innerHTML;
+          }
+
+          return nroCell;
         }
+
         return rangeCellV22(cell,points[i],pos[i],ends[i]);
       });
 
@@ -32825,10 +32826,25 @@ textarea.evidencia-text,
       const points=cells.map(cellPointsV22);
       const last=points.map(p=>p.length-1);
       const pos=last.map(()=>0);
+
+      /* V2.9:
+         La primera columna (NRO.) no forma parte del texto que se pagina.
+         Se imprime completa solo en el primer fragmento y se considera
+         terminada desde el inicio. Esto evita que quede pendiente para
+         siempre cuando la fila continúa en otra página. */
+      if(pos.length) pos[0]=last[0];
+
       const emitted=cells.map(()=>[]);
       let continuation=false;
 
-      while(pos.some((v,i)=>v<last[i])){
+      const hasRemainingTextV29=()=>pos.slice(1).some((v,i)=>v<last[i+1]);
+
+      while(hasRemainingTextV29()){
+
+        /* V2.9: guardia de progreso real.
+           No existe límite de longitud; solo se comprueba que al menos
+           una columna textual siga pendiente. */
+        if(!cells.slice(1).length) break;
 
         /* V2.4:
            aprovechar primero el espacio que queda en la hoja actual.
@@ -32949,13 +32965,19 @@ textarea.evidencia-text,
         }
 
         [...tr.cells].forEach((cell,i)=>{
-          if(!(i===0 && continuation)) emitted[i].push(cell.textContent);
+          if(i===0){
+            if(!continuation && !emitted[0].length){
+              emitted[0].push(cells[0].textContent);
+            }
+            return;
+          }
+          emitted[i].push(cell.textContent);
         });
 
         for(let i=0;i<pos.length;i++) pos[i]=ends[i];
         first=false;
 
-        if(pos.some((v,i)=>v<last[i])){
+        if(hasRemainingTextV29()){
           tr.classList.add('allpa-row-continues-v22');
           continuation=true;
           advance();
