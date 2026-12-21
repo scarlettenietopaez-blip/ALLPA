@@ -28987,6 +28987,48 @@ renderObsSeleccionadas = function(){
   /* DEPURACIÓN 13 — CARGADOR EXTERNO CENTRALIZADO */
   window.loadExternalCSVsV32=async function(){
     await loadFeriadosV7977();
+
+    /* V7.9.90 — Recalcular F. MÁX. SUBSANACIÓN después de cargar
+       data/feriados.csv. No cambia la regla de cómputo existente:
+       únicamente vuelve a ejecutar addBusinessDays() con el calendario
+       de feriados ya disponible. */
+    try{
+      const tipo=String(
+        document.getElementById('tipoInforme')?.value ||
+        state?.tipoInforme ||
+        ''
+      ).trim();
+
+      if(tipo==='Informe con Observaciones' && typeof addBusinessDays==='function'){
+        const fechaRevision=String(
+          document.getElementById('fechaRevision')?.value ||
+          state?.fechaRevision ||
+          ''
+        ).trim();
+
+        if(fechaRevision){
+          const dias=state?.fechaSubsanacionCincoDias ? 5 : 10;
+          const recalculada=addBusinessDays(fechaRevision,dias);
+
+          if(recalculada){
+            const input=document.getElementById('fechaSubsanacion');
+            if(input) input.value=recalculada;
+
+            if(typeof state!=='undefined' && state){
+              state.fechaSubsanacion=recalculada;
+              /* Al ser un recálculo automático, no se marca como edición manual. */
+              state.fechaSubsanacionManual=false;
+            }
+          }
+        }
+      }
+    }catch(error){
+      console.warn(
+        'V7.9.90: no se pudo recalcular F. MÁX. SUBSANACIÓN después de cargar feriados.csv.',
+        error
+      );
+    }
+
     await loadExternalCSVsCoreV32();
 
     const extras={
@@ -45232,6 +45274,7 @@ mountSoon();
 <!-- ALLPA V7.9.69 · Conclusión Técnica: niveles habilitados en toda fila con rol bruta, incluida Área bruta planta baja -->
 <!-- ALLPA Informes V7.9.73 · Planos Aprobados obligatorios para Copiar/PDF en Aprobatorio de Obra Mayor -->
 <!-- ALLPA V7.9.77 · feriados externos en data/feriados.csv; 2026-11-02 y 2026-11-03 no laborables -->
+<!-- ALLPA V7.9.90 · Recalcula F. MÁX. SUBSANACIÓN después de cargar feriados.csv -->
 <!-- ALLPA V7.9.80 · Persistencia normalizada de uno o varios apoderados al finalizar Informes -->
 <!-- ALLPA V7.9.82 · Informe de desistimiento persiste Criterio Técnico para Resoluciones -->
 
