@@ -32446,7 +32446,7 @@ textarea.evidencia-text,
 </script>
 
 
-<script id="allpa-paginador-a4-v2" data-version="2.9-fix-bucle-nro">
+<script id="allpa-paginador-a4-v2" data-version="3.0-fix-nro-primer-fragmento">
 (function(){
   /* ==========================================================
      PAGINADOR A4 V2
@@ -32743,7 +32743,7 @@ textarea.evidencia-text,
       return ends;
     }
 
-    function buildRowV24(row,cells,points,pos,ends,continuation){
+    function buildRowV24(row,cells,points,pos,ends,continuation,showNro){
       const tr=row.cloneNode(false);
       tr.removeAttribute('id');
 
@@ -32753,13 +32753,7 @@ textarea.evidencia-text,
         if(i===0){
           const nroCell=cell.cloneNode(false);
           nroCell.removeAttribute('id');
-
-          if(continuation){
-            nroCell.innerHTML='';
-          }else{
-            nroCell.innerHTML=cell.innerHTML;
-          }
-
+          nroCell.innerHTML=showNro ? cell.innerHTML : '';
           return nroCell;
         }
 
@@ -32836,6 +32830,7 @@ textarea.evidencia-text,
 
       const emitted=cells.map(()=>[]);
       let continuation=false;
+      let nroEmitted=false;
 
       const hasRemainingTextV29=()=>pos.slice(1).some((v,i)=>v<last[i+1]);
 
@@ -32850,7 +32845,7 @@ textarea.evidencia-text,
            aprovechar primero el espacio que queda en la hoja actual.
            Solo crear una página nueva cuando ni siquiera cabe una línea. */
         let ends=minimalEndsV24(cells,points,last,pos,continuation);
-        let tr=buildRowV24(row,cells,points,pos,ends,continuation);
+        let tr=buildRowV24(row,cells,points,pos,ends,continuation,!nroEmitted);
         frag.tbody.appendChild(tr);
 
         if(!fitsPageV2(ctx.pageObj)){
@@ -32875,7 +32870,7 @@ textarea.evidencia-text,
             const trial=ends.slice();
             trial[i]=mid;
 
-            const candidate=buildRowV24(row,cells,points,pos,trial,continuation);
+            const candidate=buildRowV24(row,cells,points,pos,trial,continuation,!nroEmitted);
             tr.replaceWith(candidate);
             tr=candidate;
 
@@ -32889,7 +32884,7 @@ textarea.evidencia-text,
 
           ends[i]=best;
 
-          const settled=buildRowV24(row,cells,points,pos,ends,continuation);
+          const settled=buildRowV24(row,cells,points,pos,ends,continuation,!nroEmitted);
           tr.replaceWith(settled);
           tr=settled;
         }
@@ -32909,7 +32904,7 @@ textarea.evidencia-text,
 
           if(!reduced) break;
 
-          const settled=buildRowV24(row,cells,points,pos,ends,continuation);
+          const settled=buildRowV24(row,cells,points,pos,ends,continuation,!nroEmitted);
           tr.replaceWith(settled);
           tr=settled;
         }
@@ -32932,7 +32927,7 @@ textarea.evidencia-text,
           continuation=true;
 
           ends=minimalEndsV24(cells,points,last,pos,continuation);
-          tr=buildRowV24(row,cells,points,pos,ends,continuation);
+          tr=buildRowV24(row,cells,points,pos,ends,continuation,!nroEmitted);
           frag.tbody.appendChild(tr);
 
           if(!fitsPageV2(ctx.pageObj)){
@@ -32945,7 +32940,7 @@ textarea.evidencia-text,
               if(pos[i]<last[i]) safeEnds[i]=Math.min(last[i],pos[i]+1);
             }
 
-            tr=buildRowV24(row,cells,points,pos,safeEnds,continuation);
+            tr=buildRowV24(row,cells,points,pos,safeEnds,continuation,!nroEmitted);
             tr.style.fontSize='9px';
             tr.style.lineHeight='1.05';
             frag.tbody.appendChild(tr);
@@ -32966,8 +32961,9 @@ textarea.evidencia-text,
 
         [...tr.cells].forEach((cell,i)=>{
           if(i===0){
-            if(!continuation && !emitted[0].length){
+            if(!nroEmitted){
               emitted[0].push(cells[0].textContent);
+              nroEmitted=true;
             }
             return;
           }
