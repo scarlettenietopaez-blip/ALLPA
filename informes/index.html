@@ -32446,7 +32446,7 @@ textarea.evidencia-text,
 </script>
 
 
-<script id="allpa-paginador-a4-v2" data-version="2.7-criterio-tecnico-filas">
+<script id="allpa-paginador-a4-v2" data-version="2.8-pdf-rendimiento">
 (function(){
   /* ==========================================================
      PAGINADOR A4 V2
@@ -33622,7 +33622,7 @@ textarea.evidencia-text,
       });
     }
 
-    for(let guard=0;guard<400;guard++){
+    for(let guard=0;guard<120;guard++){
       let changed=false;
       const pages=[...root.querySelectorAll('.allpa-print-page-v2')];
 
@@ -33782,36 +33782,100 @@ textarea.evidencia-text,
     removeEmptyPagesV2(root);
 
     if(report.classList.contains('report-observaciones')){
-      // Congelar solo geometría y tipografía del DOM de impresión, no la vista ni el formulario.
-      const props=['font-family','font-size','font-weight','font-style','line-height','letter-spacing','word-spacing','white-space','word-break','overflow-wrap','text-transform','text-align','vertical-align','margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','border-top-width','border-right-width','border-bottom-width','border-left-width','border-top-style','border-right-style','border-bottom-style','border-left-style','border-collapse','border-spacing','table-layout','box-sizing'];
-      for(const shell of root.querySelectorAll('.allpa-report-shell-v2')){
-        for(const el of [shell,...shell.querySelectorAll('*')]){
-          const cs=getComputedStyle(el);const vals=props.map(k=>cs.getPropertyValue(k));
-          props.forEach((k,i)=>{if(vals[i])el.style.setProperty(k,vals[i],'important');});
+      /* V2.8 RENDIMIENTO:
+         No congelar getComputedStyle() de cada nodo ni ejecutar un segundo
+         rebalanceo completo. Fuentes e imágenes ya están cargadas antes del
+         primer rebalanceo, por lo que una sola pasada es suficiente. */
+
+      for(const page of root.querySelectorAll('.allpa-print-page-v2')){
+        const content=page.querySelector('.allpa-print-page-content-v2');
+        const shell=page.querySelector('.allpa-report-shell-v2');
+
+        if(content && shell && !fitsPageV2({content,shell})){
+          throw new Error(
+            'Existe un elemento que supera físicamente el área A4. '+
+            'Revise únicamente imágenes o anexos de tamaño excepcional.'
+          );
         }
       }
-      rebalanceOverflowV23(root,report);
-      removeEmptyPagesV2(root);
-      for(const page of root.querySelectorAll('.allpa-print-page-v2')){
-        const content=page.querySelector('.allpa-print-page-content-v2'),shell=page.querySelector('.allpa-report-shell-v2');
-        if(!fitsPageV2({content,shell}))throw new Error('Existe un elemento gráfico que supera físicamente el área A4. Revise únicamente imágenes o anexos de tamaño excepcional.');
-      }
-      // Comparar por celda (dos columnas pueden continuar simultáneamente) y por sección.
+
+      /* Mantener validación de integridad, pero sin clonar y recalcular
+         estilos de todo el DOM. */
       const canonical=t=>String(t||'').replace(/\s/gu,'');
       const shells=[...root.querySelectorAll('.allpa-report-shell-v2')];
-      const withoutFlow=el=>{const c=el.cloneNode(true);c.querySelectorAll('table[data-allpa-flow-table]').forEach(t=>t.remove());return canonical(c.textContent);};
-      if(withoutFlow(source)!==shells.map(withoutFlow).join(''))throw new Error('El texto de las secciones paginadas no coincide con el original. Impresión cancelada.');
+
+      const withoutFlow=el=>{
+        const c=el.cloneNode(true);
+        c.querySelectorAll('table[data-allpa-flow-table]').forEach(t=>t.remove());
+        return canonical(c.textContent);
+      };
+
+      if(withoutFlow(source)!==shells.map(withoutFlow).join('')){
+        throw new Error(
+          'El texto de las secciones paginadas no coincide con el original. '+
+          'Impresión cancelada.'
+        );
+      }
+
+      /* Indexar las filas impresas una sola vez para evitar búsquedas
+         repetidas por cada observación/celda. */
+      const printedByTable=new Map();
+
+      for(const table of root.querySelectorAll('table[data-allpa-flow-table]')){
+        const key=String(table.dataset.allpaFlowTable||'');
+        if(!printedByTable.has(key)) printedByTable.set(key,[]);
+        printedByTable.get(key).push(table);
+      }
+
       for(const t of trackedTables){
-        const printed=[...root.querySelectorAll('table[data-allpa-flow-table]')].filter(x=>x.dataset.allpaFlowTable===t.dataset.allpaFlowTable);
-        const heads=x=>[...x.querySelectorAll(':scope > thead,:scope > caption,:scope > tfoot')].map(e=>canonical(e.textContent)).join('');
-        if(heads(t)!==printed.map(heads).join(''))throw new Error('La cabecera o pie de una tabla se alteró. Impresión cancelada.');
-        const sourceRows=tableRowsV2(t),outRows=printed.flatMap(tableRowsV2);
-        const ids=outRows.map(r=>r.dataset.allpaFlowRow);
-        if([...new Set(ids)].join('|')!==sourceRows.map(r=>r.dataset.allpaFlowRow).join('|'))throw new Error('Se alteró el orden o número de observaciones. Impresión cancelada.');
+        const key=String(t.dataset.allpaFlowTable||'');
+        const printed=printedByTable.get(key)||[];
+
+        const heads=x=>[
+          ...x.querySelectorAll(':scope > thead,:scope > caption,:scope > tfoot')
+        ].map(e=>canonical(e.textContent)).join('');
+
+        if(heads(t)!==printed.map(heads).join('')){
+          throw new Error(
+            'La cabecera o pie de una tabla se alteró. Impresión cancelada.'
+          );
+        }
+
+        const sourceRows=tableRowsV2(t);
+        const outRows=printed.flatMap(tableRowsV2);
+
+        const partsById=new Map();
+        for(const row of outRows){
+          const id=String(row.dataset.allpaFlowRow||'');
+          if(!partsById.has(id)) partsById.set(id,[]);
+          partsById.get(id).push(row);
+        }
+
+        const ids=[...partsById.keys()];
+        const expectedIds=sourceRows.map(r=>String(r.dataset.allpaFlowRow||''));
+
+        if(ids.join('|')!==expectedIds.join('|')){
+          throw new Error(
+            'Se alteró el orden o número de observaciones. Impresión cancelada.'
+          );
+        }
+
         for(const row of sourceRows){
-          const parts=outRows.filter(r=>r.dataset.allpaFlowRow===row.dataset.allpaFlowRow);
+          const id=String(row.dataset.allpaFlowRow||'');
+          const parts=partsById.get(id)||[];
+
           for(let i=0;i<row.cells.length;i++){
-            if(row.cells[i].textContent!==parts.map(r=>r.cells[i]?.textContent||'').join(''))throw new Error('La información de una celda no coincide con el original. Impresión cancelada.');
+            const original=canonical(row.cells[i].textContent);
+            const rebuilt=canonical(
+              parts.map(r=>r.cells[i]?.textContent||'').join('')
+            );
+
+            if(original!==rebuilt){
+              throw new Error(
+                'La información de una celda no coincide con el original. '+
+                'Impresión cancelada.'
+              );
+            }
           }
         }
       }
