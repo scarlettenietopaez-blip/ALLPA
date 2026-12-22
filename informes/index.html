@@ -32446,7 +32446,7 @@ textarea.evidencia-text,
 </script>
 
 
-<script id="allpa-paginador-a4-v2" data-version="3.0-fix-nro-primer-fragmento">
+<script id="allpa-paginador-a4-v2" data-version="3.1-integridad-final-unica">
 (function(){
   /* ==========================================================
      PAGINADOR A4 V2
@@ -32980,26 +32980,10 @@ textarea.evidencia-text,
         }
       }
 
-      /* Comprobar que la suma de los fragmentos sea exactamente el texto
-         original antes de permitir la impresión. */
-      cells.forEach((cell,i)=>{
-        const norm=v=>String(v||'')
-          .replace(/\u00a0/g,' ')
-          .replace(/\s+/g,' ')
-          .trim();
-
-        const original=norm(cell.textContent);
-        const generated=norm(emitted[i].join(' '));
-
-        if(generated!==original){
-          /* La validación sigue protegiendo contra pérdida real de palabras,
-             pero ya no falla por saltos de línea o espacios de paginación. */
-          throw new Error(
-            'La paginación detectó una diferencia real de contenido. '+
-            'Se canceló la impresión para evitar pérdida de información.'
-          );
-        }
-      });
+      /* V3.1:
+         La integridad se valida una sola vez al final, sobre el documento
+         paginado completo. No bloquear aquí por diferencias de espacios
+         o saltos introducidos por DOM Range. */
     }
 
     if(frag && !frag.tbody.children.length) frag.table.remove();
@@ -33819,7 +33803,10 @@ textarea.evidencia-text,
 
       /* Mantener validación de integridad, pero sin clonar y recalcular
          estilos de todo el DOM. */
-      const canonical=t=>String(t||'').replace(/\s/gu,'');
+      const canonical=t=>String(t||'')
+        .replace(/\u00a0/g,' ')
+        .replace(/\s+/g,' ')
+        .trim();
       const shells=[...root.querySelectorAll('.allpa-report-shell-v2')];
 
       const withoutFlow=el=>{
@@ -33883,15 +33870,20 @@ textarea.evidencia-text,
           const parts=partsById.get(id)||[];
 
           for(let i=0;i<row.cells.length;i++){
-            const original=canonical(row.cells[i].textContent);
-            const rebuilt=canonical(
-              parts.map(r=>r.cells[i]?.textContent||'').join('')
+            const normalizeCellV31=v=>String(v||'')
+              .replace(/\u00a0/g,' ')
+              .replace(/\s+/g,' ')
+              .trim();
+
+            const original=normalizeCellV31(row.cells[i].textContent);
+            const rebuilt=normalizeCellV31(
+              parts.map(r=>r.cells[i]?.textContent||'').join(' ')
             );
 
             if(original!==rebuilt){
               throw new Error(
-                'La información de una celda no coincide con el original. '+
-                'Impresión cancelada.'
+                `La información de una observación no coincide con el original después de paginar. `+
+                'Impresión cancelada para evitar pérdida real de contenido.'
               );
             }
           }
