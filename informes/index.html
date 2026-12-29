@@ -4951,7 +4951,23 @@ function openDB(){
   req.onsuccess=e=>{db=e.target.result; resolve(db);}; req.onerror=e=>reject(e.target.error);
  });
 }
-function dbPut(obj){ return new Promise((resolve,reject)=>{ const tx=db.transaction(STORE,'readwrite'); tx.objectStore(STORE).put(obj); tx.oncomplete=resolve; tx.onerror=e=>reject(e.target.error); }); }
+function isStructuralRequestSnapshotV8446(obj){
+  return String(obj?.tipoInforme||'').trim()==='Solicitud de Revisión Estructural';
+}
+function structuralBaseEgobV8446(value){
+  return String(value||'').trim().match(/^\d+/)?.[0]||'';
+}
+function structuralLocalRecordV8446(obj){
+  if(!isStructuralRequestSnapshotV8446(obj))return obj;
+  const base=structuralBaseEgobV8446(obj.egob);
+  if(!base)throw new Error('La solicitud estructural no tiene un eGOB válido.');
+  const record={...obj,egob:base+' - Solicitud de Revisión Estructural',
+    egobBaseV116:base,egobBaseV119:base,
+    segundaObservacionV116:false,primeraObservacionV119:false,fechaSubsanacionCincoDias:false};
+  delete record._savedKeyV119;delete record._savedKeyV119R;delete record._savedKeyV164;
+  return record;
+}
+function dbPut(obj){ return new Promise((resolve,reject)=>{ const record=structuralLocalRecordV8446(obj); const tx=db.transaction(STORE,'readwrite'); tx.objectStore(STORE).put(record); tx.oncomplete=resolve; tx.onerror=e=>reject(e.target.error); tx.onabort=()=>reject(tx.error||new Error('El guardado local fue interrumpido.')); }); }
 function dbGet(key){ return new Promise((resolve,reject)=>{ const tx=db.transaction(STORE,'readonly'); const r=tx.objectStore(STORE).get(key); r.onsuccess=()=>resolve(r.result); r.onerror=e=>reject(e.target.error); }); }
 function dbAll(){ return new Promise((resolve,reject)=>{ const tx=db.transaction(STORE,'readonly'); const r=tx.objectStore(STORE).getAll(); r.onsuccess=()=>resolve(r.result||[]); r.onerror=e=>reject(e.target.error); }); }
 function dbDelete(key){ return new Promise((resolve,reject)=>{ const tx=db.transaction(STORE,'readwrite'); tx.objectStore(STORE).delete(key); tx.oncomplete=resolve; tx.onerror=e=>reject(e.target.error); }); }
@@ -16058,6 +16074,9 @@ function savedTitleV119(x){
   const raw=String(x.egob||'').trim();
   const base=obsBaseEgobV119(raw);
   const tipo=String(x.tipoInforme||'').trim();
+  if(isStructuralRequestSnapshotV8446(x)){
+    return 'eGOB '+structuralBaseEgobV8446(raw)+' - Solicitud de Revisión Estructural';
+  }
 
   if(/2do\s+Informe\s+(de|con)\s+Observaciones/i.test(raw) || x.segundaObservacionV116){
     return `eGOB ${base} - 2do Informe con Observaciones`;
@@ -38143,9 +38162,20 @@ async function load(key){
   let base=rawKey;
   try{if(typeof obsBaseEgobV119==='function')base=obsBaseEgobV119(rawKey)}catch(_e){}
 
-  const isObs=String(obj.tipoInforme||'')==='Informe con Observaciones' ||
-    /Informe\s+con\s+Observaciones/i.test(rawKey);
+  const structural=isStructuralRequestSnapshotV8446(obj);
+  const isObs=!structural&&(String(obj.tipoInforme||'')==='Informe con Observaciones' ||
+    /Informe\s+con\s+Observaciones/i.test(rawKey));
 
+  if(structural){
+    base=structuralBaseEgobV8446(rawKey);
+    obj.egob=base;
+    obj.egobBaseV116=base;obj.egobBaseV119=base;
+    obj.segundaObservacionV116=false;obj.primeraObservacionV119=false;obj.fechaSubsanacionCincoDias=false;
+    delete obj._savedKeyV119;delete obj._savedKeyV119R;delete obj._savedKeyV164;
+    try{if(typeof setInfoEgobBaseV119==='function')setInfoEgobBaseV119(obj,base)}catch(_e){}
+    projectId='obra_mayor_definitivo';
+    localStorage.setItem('GADMR_PROJECT_TYPE_V123',projectId);
+  }
   if(isObs && base){
     obj.egobBaseV116=base;
     obj.egobBaseV119=base;
@@ -44894,6 +44924,85 @@ async function getClient(){
 async function persistLocal(){
   try{state.updatedAt=new Date().toISOString();if(typeof dbPut==='function')await dbPut(JSON.parse(JSON.stringify(state)));}catch(err){console.warn('ALLPA solicitud estructural · guardado local:',err);}
 }
+let savingDraft=false;
+async function saveDraft(showMessage=true){
+  if(savingDraft)return false;
+  savingDraft=true;
+  try{
+    if(typeof collectTop==='function')collectTop();
+    if(!isRequest())throw new Error('Seleccione Solicitud de Revisión Estructural de Obra Mayor.');
+    if(!validateTopRequest())return false;
+    ensureState();
+    if(typeof dbPut!=='function'||typeof db==='undefined'||!db)throw new Error('No está disponible el almacenamiento local. Recargue ALLPA e inténtelo de nuevo.');
+    const record=JSON.parse(JSON.stringify(state));
+    record.updatedAt=new Date().toISOString();
+    if(!record.createdAt)record.createdAt=record.updatedAt;
+    await dbPut(record);
+    state.updatedAt=record.updatedAt;state.createdAt=record.createdAt;
+    const note=record.solicitudEstructural?.formalizada
+      ?'Copia local guardada. La solicitud ya fue registrada en Supabase; este botón no modifica el registro formal.'
+      :'Borrador estructural guardado en este equipo. Para registrarlo en Supabase, use Registrar y Enviar a Revisión Estructural.';
+    if(showMessage&&typeof msg==='function')msg(note,true);
+    if(!record.solicitudEstructural?.formalizada)setStatus(note,'ok');
+    try{if(typeof refreshSavedSearchV131==='function')await refreshSavedSearchV131()}catch(_e){}
+    try{await refreshDrafts()}catch(_e){}
+    return true;
+  }catch(err){
+    console.error('[ALLPA V8.4.46] Guardado solicitud estructural',err);
+    const note='No se pudo guardar el borrador estructural: '+String(err?.message||err);
+    setStatus(note,'error');
+    if(typeof msg==='function')msg(note,false);
+    if(showMessage)alert(note);
+    return false;
+  }finally{savingDraft=false}
+}
+async function refreshDrafts(){
+  // Las solicitudes locales no se anuncian como respaldadas en Supabase.
+  const card=document.querySelector('.search-card');
+  if(!card||typeof dbAll!=='function'||typeof db==='undefined'||!db)return;
+  let panel=document.getElementById('structuralDraftListV8446');
+  if(!panel){
+    panel=document.createElement('details');
+    panel.id='structuralDraftListV8446';
+    panel.className='tech-cloud-panel-v8436';
+    const summary=document.createElement('summary');
+    summary.textContent='Solicitudes estructurales · copias locales';
+    panel.appendChild(summary);
+    const list=document.createElement('div');list.className='tech-cloud-list-v8436';
+    panel.appendChild(list);
+    card.appendChild(panel);
+    document.getElementById('buscarEgobSide')?.addEventListener('input',()=>{refreshDrafts().catch(()=>{})});
+  }
+  const list=panel.querySelector('.tech-cloud-list-v8436');
+  const records=(await dbAll()||[]).filter(isStructuralRequestSnapshotV8446)
+    .sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+  const query=digits(document.getElementById('buscarEgobSide')?.value||'');
+  const seen=new Set();
+  const rows=records.filter(r=>{
+    const base=structuralBaseEgobV8446(r.egob);
+    if(!base||seen.has(base))return false;
+    seen.add(base);
+    return !query||base.includes(query);
+  });
+  panel.hidden=!records.length;
+  list.textContent='';
+  if(!rows.length){
+    const empty=document.createElement('div');empty.className='mini';
+    empty.textContent='No hay solicitudes locales para este eGOB.';list.appendChild(empty);
+  }
+  rows.slice(0,250).forEach(r=>{
+    const item=document.createElement('div');item.className='tech-cloud-item-v8436';
+    const title=document.createElement('strong');title.textContent='eGOB '+structuralBaseEgobV8446(r.egob);
+    const meta=document.createElement('span');meta.className='meta';
+    meta.textContent=(r.solicitudEstructural?.formalizada?'Copia local de solicitud registrada':'Borrador local · sin registro formal')+' · '+String(r.updatedAt||'').replace('T',' ').slice(0,16);
+    const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Abrir';
+    button.addEventListener('click',async()=>{
+      try{if(typeof cargarFormulario==='function')await cargarFormulario(r.egob);}
+      catch(err){if(typeof msg==='function')msg('No se pudo abrir la solicitud: '+String(err?.message||err),false);}
+    });
+    item.append(title,meta,button);list.appendChild(item);
+  });
+}
 async function registerRequest(){
   if(registering)return;
   try{if(typeof collectTop==='function')collectTop();}catch(_e){}
@@ -44914,6 +45023,7 @@ async function registerRequest(){
     const row=Array.isArray(data)?data[0]:data;if(!row?.solicitud_id)throw new Error('Supabase no confirmó el registro de la solicitud.');
     const x=ensureState();x.solicitudId=String(row.solicitud_id);x.estadoRevision=String(row.estado_revision||'PENDIENTE');x.formalizada=true;x.yaExistia=!!row.ya_existia;x.formalizadaEn=new Date().toISOString();
     await persistLocal();
+    try{await refreshDrafts()}catch(_e){}
     setStatus(row.ya_existia?'La solicitud ya estaba registrada; ALLPA recuperó el mismo expediente sin duplicarlo.':'Solicitud registrada correctamente. Ya está disponible en la bandeja de Revisiones Estructurales.','ok');
     if(typeof msg==='function')msg(row.ya_existia?'Solicitud estructural ya registrada. Se recuperó el expediente existente.':'Solicitud estructural registrada. Ya aparece en la bandeja del Ingeniero Civil.',true);
   }catch(err){console.error('ALLPA V7.9.18 registro estructural:',err);setStatus('No se pudo registrar: '+String(err?.message||err),'error');if(typeof msg==='function')msg('No se pudo registrar la Solicitud Estructural: '+String(err?.message||err));}
@@ -44996,7 +45106,7 @@ install();
 [250,700,1250,1950,2900,4400,7200].forEach(ms=>setTimeout(install,ms));
 window.addEventListener('load',()=>{[150,650,1300,2100,3400,5600].forEach(ms=>setTimeout(()=>{install();if(isRequest())renderRequest();},ms));},{once:true});
 
-window.AllpaSolicitudEstructuralV7918=Object.freeze({VERSION,TYPE,render:renderRequest,copy:copyPart,register:registerRequest,payload:structuralPayload,subject,bodyHtml,bodyPlain,anexos,sync:syncUi});
+window.AllpaSolicitudEstructuralV7918=Object.freeze({VERSION,TYPE,render:renderRequest,copy:copyPart,register:registerRequest,payload:structuralPayload,subject,bodyHtml,bodyPlain,anexos,sync:syncUi,saveDraft,refreshDrafts});
 })();
 </script>
 
@@ -47951,7 +48061,7 @@ async function savePayload(payload,{silent=false}={}){
   return row;
 }
 async function saveCurrent({silent=true}={}){
-  if(loadingCloud)return null;
+  if(loadingCloud || isStructuralRequestSnapshotV8446(typeof state!=='undefined'?state:null))return null;
   if(!profile?.id){
     const ok=await restoreSession();
     if(!ok){if(!silent)alert('No se pudo guardar en Supabase porque no existe una sesión PHDU válida.');return null}
@@ -47997,6 +48107,7 @@ function renderCloudRows(){
   </div>`).join('');
 }
 async function refreshCloudRows(showError=true){
+  try{window.AllpaSolicitudEstructuralV7918?.refreshDrafts?.()?.catch(()=>{})}catch(_e){}
   const c=initClient();if(!c)return [];
   if(!profile?.id){const ok=await restoreSession();if(!ok)return []}
   try{
@@ -48061,6 +48172,10 @@ function installWrappers(){
   if(typeof save==='function'&&save!==installedSaveBase&&!save.__cloud8436){
     const wrapped=async function(showMessage=true){
       const explicitSave=showMessage!==false;
+      const tipo=document.getElementById('tipoInforme')?.value||(typeof state!=='undefined'?state?.tipoInforme:'');
+      if(isStructuralRequestSnapshotV8446({tipoInforme:tipo})){
+        return await window.AllpaSolicitudEstructuralV7918.saveDraft(explicitSave);
+      }
       const result=await save.call(this,false);
       if(result===false)return false;
       const row=await saveCurrent({silent:!explicitSave});
@@ -48096,7 +48211,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script id="allpa-informes-cloud-v8442-direct-save">
 (function(){
 'use strict';
-const VERSION='8.4.43';
+const VERSION='8.4.46';
 let saving=false;
 function clean(v){return String(v??'').trim()}
 function currentEgob(){
@@ -48119,7 +48234,8 @@ async function localAutosave(){
   return false;
 }
 async function syncForAction(origin='ACCION'){
-  if(saving)return false;
+  const tipo=document.getElementById('tipoInforme')?.value||(typeof state!=='undefined'?state?.tipoInforme:'');
+  if(saving||isStructuralRequestSnapshotV8446({tipoInforme:tipo}))return false;
   saving=true;
   try{
     try{if(typeof collectTop==='function')collectTop()}catch(_e){}
@@ -48138,6 +48254,10 @@ async function save(){
   if(saving)return false;
   saving=true;
   try{
+    const tipo=document.getElementById('tipoInforme')?.value||(typeof state!=='undefined'?state?.tipoInforme:'');
+    if(isStructuralRequestSnapshotV8446({tipoInforme:tipo})){
+      return await window.AllpaSolicitudEstructuralV7918.saveDraft(true);
+    }
     if(typeof validateTop==='function' && !validateTop())return false;
     try{if(typeof collectTop==='function')collectTop()}catch(_e){}
     await localAutosave();
